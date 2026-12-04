@@ -74,6 +74,11 @@ html{scroll-behavior:smooth}
 .quick a{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 14px;text-decoration:none}
 .quick a:hover{border-color:var(--accent)}
 .wxalert{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:8px 12px;margin:8px 0 12px;font-size:14px;display:flex;flex-direction:column;gap:2px}.wxalert>b{color:var(--warn);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.gbgame{border-top:1px solid var(--line);padding:10px 0}.gbbets{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.gbbet{display:flex;gap:8px;align-items:center}.gbbet .pname{font-family:var(--mono);font-size:15px}
+.pkconf{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--raised);color:var(--muted)}.pkconf.s{background:var(--accent-soft);color:var(--accent)}.pkconf.l{color:var(--fg)}
+.gbwhy summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent)}.gbcat{margin-top:8px;font-size:13px}.gbcat>b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.gbr{display:flex;gap:6px;align-items:baseline;line-height:1.35;margin:3px 0}.pkside{flex:none;font-family:var(--mono);font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
 </style>
 <header class="top">
   <div class="topin">
@@ -143,6 +148,15 @@ function pickRow(x,href,meta,second){const done=x.result&&x.result!=="void";
 
 // ---------- NFL sportsbook bets priced better than fair (moneyline / spread / total) ----------
 const BOOKN={fanduel:"FanDuel",draftkings:"DraftKings",betmgm:"BetMGM",espnbet:"ESPN BET",betrivers:"BetRivers",bovada:"Bovada",pinnacle:"Pinnacle"};
+function gbList(){const L=(D.nflGameBets||[]).filter(g=>new Date(g.kickoff)>Date.now()-4*3600e3);if(!L.length)return "";
+  const bt=b=>b.type==="spread"?`${b.team} ${b.line>0?"+":""}${b.line===0?"PK":b.line}`:`${b.side} ${b.line}`;
+  const tag=(g,s)=>s?`<span class="pkside">${s==="H"?g.home:s==="A"?g.away:s}</span>`:"";
+  const row=g=>{const why=Object.entries(g.R).filter(([,l])=>l.length).map(([c,l])=>`<div class="gbcat"><b>${c}</b>${l.map(x=>`<div class="gbr">${tag(g,x.side)}<span>${esc(x.txt)}${x.pts>=.05?` <em class="sub">(${x.pts.toFixed(1)} pt)</em>`:""}</span></div>`).join("")}</div>`).join("");
+    return `<div class="gbgame"><div class="ghead"><span>${logo("nfl",g.away)} ${g.away} @ ${logo("nfl",g.home)} ${g.home}</span><span class="sub">${when(g.kickoff)}</span></div>
+    <div class="gbbets">${g.bets.map(b=>`<div class="gbbet"><span class="pname">${bt(b)}</span><span class="pkconf ${b.conf==="Strong"?"s":"l"}">${b.conf}</span><span class="sub">${Math.round(b.chance*100)}%</span>${b.result?`<span class="res ${b.result}">${b.result}</span>`:""}</div>`).join("")}</div>
+    <details class="gbwhy"><summary>Game breakdown</summary>${why}<p class="sub" style="margin:6px 0 0">Overlay's edge: ${Math.abs(g.edge)<.05?"none on the spread":`${Math.abs(g.edge).toFixed(1)} pts toward ${g.edge>0?g.home:g.away}`}${g.total!=null?` · ${Math.abs(g.tedge).toFixed(1)} pts ${g.tedge>=0?"over":"under"} the total`:""}. Points in brackets are what each factor added.</p></details></div>`;};
+  return `<div class="dayhead" style="margin-top:14px">Overlay's NFL game bets · Week ${D.nflWeek}</div>`+L.map(row).join("")
+    +`<p class="sub" style="margin-top:6px">Spread and total bets from a full analysis of each game (market, team strength, matchups, QB and injuries, situation, weather). Strong and Lean only, tracked in the record at -110. Spreads are built to be 50/50, so even Strong bets are about 54-57%; you need 52.4% to break even.</p>`;}
 function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
   const row=x=>`<div class="pickrow" style="cursor:default"><div><div class="pname">${esc(x.side)} ${x.market==="Moneyline"?"moneyline":x.market==="Spread"?(x.point>0?"+":"")+x.point:x.point}</div><div class="sub">${x.away} @ ${x.home} · ${when(x.kickoff)} · fair ${fmtOdds(x.fair>=.5?Math.round(-100*x.fair/(1-x.fair)):Math.round(100*(1-x.fair)/x.fair))} (${esc(x.src)})</div></div>
     <div class="r stack">${x.result?`<span class="res ${x.result}">${x.result}</span>${x.units!=null?`<span class="tag">${x.units>=0?"+":""}${x.units}u</span>`:""}`:`<span class="big2">${fmtOdds(x.price)}</span><span class="tag">${BOOKN[x.book]||esc(x.book)} · +${(x.ev*100).toFixed(1)}%</span>`}</div></div>`;
@@ -150,13 +164,13 @@ function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
     +`<p class="sub" style="margin-top:6px">A book's price beats the fair price (Pinnacle's odds with the fee removed) by 2.5%+. These usually last hours, not days, so check the price before betting. Tracked in the record in units (1 unit per bet).</p>`;}
 
 // ---------- Overlay's NFL prop picks (tracked) ----------
-(function(){const G=(D.nflPicks||[]).filter(g=>g.picks.length||(g.close||[]).length);let h=`<h3>Overlay's NFL prop picks <span class="sub">The 3 best-rated props in each game · Week ${D.nflWeek} · tracked in the record</span></h3>`;
+(function(){const G=(D.nflPicks||[]).filter(g=>g.picks.length||(g.close||[]).length);let h=`<h3>Overlay's NFL picks <span class="sub">Props (the 3 best-rated in each game), game bets and sportsbook edges · Week ${D.nflWeek} · tracked in the record</span></h3>`;
   const days=[...new Set(G.map(g=>dayPT(g.kickoff)))].sort();const dd=days.includes(todayPT)?todayPT:days.find(d=>d>todayPT);const S=G.filter(g=>dayPT(g.kickoff)===dd);
   // weather alerts for every outdoor game on the next NFL day, whether or not it has picks
   const wxd=[...new Set((D.nflPicks||[]).map(g=>dayPT(g.kickoff)))].sort().find(d=>d>=todayPT);
   const W=(D.nflPicks||[]).filter(g=>g.wx&&dayPT(g.kickoff)===wxd);
   if(W.length)h+=`<div class="wxalert"><b>☂ Weather to watch</b>${W.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Wind, heavy rain and snow cut passing and help unders and rushing. Passing and receiving overs in these games are marked down.</div></div>`;
-  if(!S.length){h+=`<p class="sub">${D.nflLinesAt?"No props cleared the 54% break-even for the next games yet.":"Picks show up after the Thursday and Sunday morning line pulls."} <a href="nfl.html?tab=match" style="color:var(--accent)">All NFL props ›</a></p>`+evList();$("#nflpicks").innerHTML=h;return;}
+  if(!S.length){h+=`<p class="sub">${D.nflLinesAt?"No props cleared the 54% break-even for the next games yet.":"Picks show up after the Thursday and Sunday morning line pulls."} <a href="nfl.html?tab=match" style="color:var(--accent)">All NFL props ›</a></p>`+gbList()+evList();$("#nflpicks").innerHTML=h;return;}
   const label=dd===todayPT?"Today":new Date(dd+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
   h+=`<div class="dayhead">${label} · ${S.length} game${S.length>1?"s":""}</div>`;
   h+=S.map((g,k)=>{const head=`<div class="ghead"><span>${logo("nfl",g.away)} ${g.away} @ ${logo("nfl",g.home)} ${g.home}</span><span class="sub">${g.wx?`<span style="color:var(--warn)">${esc(g.wx)}</span> · `:""}${new Date(g.kickoff).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}</span></div>`;
@@ -169,7 +183,7 @@ function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
       ${(()=>{const both=best[0].chance*best[1].chance;return `<p class="sub" style="margin:6px 0 0">PrizePicks needs players from two different teams, so this is the top-rated prop on each side. Both hit about <b>${pct(both)}</b> of the time. A 2-pick Power play pays 3x, so it needs about 33%${both<1/3?": the books make this a slight loser, so keep it small or skip it.":", and this clears it."}</p>`;})()}</div>`;}
   const more=G.filter(g=>dayPT(g.kickoff)>dd).length;
   h+=`<p class="sub" style="margin-top:8px">% = sportsbooks' consensus chance to hit at the PrizePicks line. Lines as of ${D.nflLinesAt?when(D.nflLinesAt):"–"}.${more?` ${more} more game${more>1?"s":""} later this week.`:""} <a href="nfl.html?tab=match" style="color:var(--accent)">All NFL props ›</a></p>`;
-  h+=evList();
+  h+=gbList()+evList();
   $("#nflpicks").innerHTML=h;})();
 
 // ---------- NBA games + leans ----------
@@ -294,6 +308,8 @@ document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");
   h+=`<div class="sec">NBA player props · Overlay's picks vs the DraftKings line</div>`+tiles(["Record",rec(np)],["Hit rate",p(np),tone(np,.524)],["Pending",np.pending||0]);
   h+=clvTxt(np.clv);
   h+=`<p class="sub">${np.n?`Overlay expected ${pct(np.ours)}; DraftKings' odds implied ${pct(np.mkt)}. Beating the DraftKings number is the real test. `:"Started Nov 4, so there's nothing graded yet. "}${np.byStat&&np.n?Object.entries(np.byStat).filter(([,s])=>s.n).map(([k,s])=>`${k}: ${s.w}-${s.l}`).join(" · "):""}</p>`;
+  const ng=T.nflGame||{};if((ng.spread&&ng.spread.n)||(ng.total&&ng.total.n)||ng.pending){h+=`<div class="sec">NFL game bets · full game analysis vs the line (-110)</div>`+tiles(["Spreads",rec(ng.spread),tone(ng.spread,.524)],["Totals",rec(ng.total),tone(ng.total,.524)],["Units",`${ng.units>=0?"+":""}${ng.units??0}`],["Pending",ng.pending||0]);
+    if(ng.strong&&(ng.strong.n||ng.lean.n))h+=`<p class="sub">Strong: ${rec(ng.strong)} · Lean: ${rec(ng.lean)}</p>`;}
   const ev=T.nflEv||{};if(ev.n||ev.pending){h+=`<div class="sec">NFL sportsbook bets with an edge · priced better than fair</div>`+tiles(["Record",rec(ev)],["Units",`${ev.units>=0?"+":""}${ev.units??0}`,ev.n>=10?(ev.units>=0?"var(--pos)":"var(--neg)"):""],["Pending",ev.pending||0]);
     if(ev.clv&&ev.clv.n)h+=`<p class="sub">The fair price moved toward these bets ${ev.clv.toward} times and away ${ev.clv.away} times before kickoff.</p>`;}
   const hp=T.nhlProps||{};h+=`<div class="sec">NHL player props · Overlay's picks vs the DraftKings line</div>`+tiles(["Record",rec(hp)],["Hit rate",p(hp),tone(hp,.524)],["Pending",hp.pending||0]);
@@ -310,6 +326,7 @@ document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");
     ["NHL props",R.nhlProps,x=>`${esc(x.name)} ${x.side} ${x.line} ${esc(x.stat)} <span>(${pct(x.chance)})</span> → <b>${x.actual??"–"}</b>`],
     ["College basketball leans",R.cbb,x=>`${x.away} @ ${x.home}: ${x.type==="spread"?`${x.team} ${x.line>0?"+":""}${x.line}`:`${x.side} ${x.line}`} → ${esc(x.final||"")}`],
     ["College football leans",R.cfb,x=>`${x.away} @ ${x.home}: ${x.type==="spread"?`${x.team} ${x.line>0?"+":""}${x.line}`:`${x.side} ${x.line}`} → ${esc(x.final||"")}`],
+    ["NFL game bets",R.nflGame,x=>`${x.away} @ ${x.home}: ${x.type==="spread"?`${x.team} ${x.line>0?"+":""}${x.line}`:`${x.side} ${x.line}`} (${x.conf}) → ${esc(x.final||"")}`],
     ["NBA team leans",R.nbaTeams,x=>`${x.away} @ ${x.home}: ${x.type==="spread"?`${x.team} ${x.line>0?"+":""}${x.line}`:`${x.side} ${x.line}`} → ${esc(x.final||"")}`]];
   const dayOf=x=>x.day||(x.week?`Week ${x.week}`:dayPT(x.kickoff));
   const dlabel=d=>/^\d{4}-/.test(d)?new Date(d+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}):d;
@@ -325,7 +342,8 @@ function summaryFor(id){const T=D.track||{};
   if(id==="nflpicks"){const G=(D.nflPicks||[]).filter(g=>g.picks.length||(g.close||[]).length);const days=[...new Set(G.map(g=>dayPT(g.kickoff)))].sort();const dd=days.includes(todayPT)?todayPT:days.find(d=>d>todayPT);
     const S=G.filter(g=>dayPT(g.kickoff)===dd);const n=S.reduce((a,g)=>a+g.picks.length,0);const wk=(T.nfl&&T.nfl.top&&T.nfl.top.byWeek||{})[D.nflWeek];
     const wxd=[...new Set((D.nflPicks||[]).map(g=>dayPT(g.kickoff)))].sort().find(d=>d>=todayPT),wxn=(D.nflPicks||[]).filter(g=>g.wx&&dayPT(g.kickoff)===wxd).length;
-    const evn=(D.nflEv||[]).filter(x=>!x.result).length,evt=(evn?` · <b>${evn} sportsbook edge${evn>1?"s":""}</b>`:"")+(wxn?` · <b style="color:var(--warn)">☂ weather in ${wxn} game${wxn>1?"s":""}</b>`:"");
+    const gbn=(D.nflGameBets||[]).reduce((a,g)=>a+g.bets.filter(b=>!b.result).length,0);
+    const evn=(D.nflEv||[]).filter(x=>!x.result).length,evt=(gbn?` · <b>${gbn} game bet${gbn>1?"s":""}</b>`:"")+(evn?` · <b>${evn} sportsbook edge${evn>1?"s":""}</b>`:"")+(wxn?` · <b style="color:var(--warn)">☂ weather in ${wxn} game${wxn>1?"s":""}</b>`:"");
     if(!S.length)return (D.nflLinesAt?"No props above 54% for the next games":"Picks arrive with the Thursday and Sunday line pulls")+evt;
     return `<b>${n} pick${n!==1?"s":""}</b> ${dd===todayPT?"today":"for "+new Date(dd+"T12:00").toLocaleDateString("en-US",{weekday:"long"})} · ${S.length} game${S.length>1?"s":""}${wk&&wk.n?` · Week ${D.nflWeek} so far ${wk.w}-${wk.l}`:""}${evt}`;}
   if(id==="nbapicks"){const A=D.nbaPicks||[];const t=A.filter(x=>x.day===todayPT);const y=((T.recent||{}).nbaProps||[]).filter(x=>x.day&&x.day<todayPT);const yd=y.length?y[0].day:null;const yy=y.filter(x=>x.day===yd);
@@ -337,7 +355,7 @@ function summaryFor(id){const T=D.track||{};
     return `<b>${top.length} Top 25 game${top.length!==1?"s":""}</b> today${live?` · ${live} live`:""}`;}
   if(id==="nbagames"){const t=D.nbaGames.filter(g=>g.day===todayPT);const le=t.reduce((a,g)=>a+(g.leans||[]).length,0);
     return t.length?`<b>${t.length} game${t.length>1?"s":""}</b> today${le?` · ${le} lean${le>1?"s":""}`:""}`:"No games today";}
-  if(id==="record"){const parts=[["NFL props",T.nfl&&T.nfl.top],["NBA props",T.nbaProps],["NHL props",T.nhlProps],["NBA spreads",T.nba&&T.nba.spread],["CFB spreads",T.cfb&&T.cfb.spread],["CBB spreads",T.cbb&&T.cbb.spread]].filter(([,s])=>s&&s.n);
+  if(id==="record"){const parts=[["NFL props",T.nfl&&T.nfl.top],["NBA props",T.nbaProps],["NHL props",T.nhlProps],["NFL spreads",T.nflGame&&T.nflGame.spread],["NBA spreads",T.nba&&T.nba.spread],["CFB spreads",T.cfb&&T.cfb.spread],["CBB spreads",T.cbb&&T.cbb.spread]].filter(([,s])=>s&&s.n);
     return parts.map(([k,s])=>`${k} <b>${rec2(s)}</b>`).join(" · ")||"Nothing graded yet";}
   if(id==="mybets"){if(!BETS.length)return "Nothing saved yet";const p=BETS.filter(b=>!b.result).length,d=BETS.filter(b=>b.result&&b.result!=="void"),w=d.filter(b=>b.result==="win").length;
     return `<b>${w}-${d.length-w}</b>${p?` · ${p} pending`:""}`;}

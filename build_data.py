@@ -720,5 +720,10 @@ if __name__ == "__main__":
     a = ap.parse_args()
     PREV_PATH = a.out; LOCAL_DIR = a.local
     d = build(a.week, a.local)
+    try:  # full game analysis for every pick'em game (pick'em tab + Overlay's tracked NFL game bets)
+        from nfl_analysis import analyze
+        for g in d.get("pickem", []): g["an"] = analyze(g, d.get("nflTeams"), d.get("injuries"), d.get("absences"))
+    except Exception as ex:
+        print("game analysis skipped:", ex, file=sys.stderr)
     with open(a.out, "w") as f: json.dump(d, f, separators=(",", ":"))
     print(f"week {d['week']}: {len(d['games'])} games, {len(d['players'])} players, {len(d['lines'])} lines -> {a.out}")

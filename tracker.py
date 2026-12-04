@@ -176,6 +176,19 @@ def wx_shift(g, stat):
     return -.04 * s if stat in ("Pass Yds", "Rec Yds", "Receptions") else .02 * s if stat in ("Rush Yds", "Rush Att") else 0.0
 
 
+def nfl_game_bets(picks, nfl, t_now):
+    """This week's NFL game bets for the Today page: each game with its bets and the full breakdown."""
+    wk = nfl.get("week"); out = []
+    for g in nfl.get("pickem", []):
+        if g.get("week") != wk or not g.get("an"): continue
+        bets = [{x: p.get(x) for x in ("type", "side", "team", "line", "chance", "conf", "result", "final", "units")}
+                for p in picks.values() if p["sport"] == "nflgame" and p["game"] == g["id"]]
+        if not bets: continue
+        out.append({"id": g["id"], "away": g["away"], "home": g["home"], "kickoff": iso(nfl_kickoff(g)), "spread": g.get("spread"), "total": g.get("total"),
+                    "bets": sorted(bets, key=lambda b: b["type"]), "R": g["an"]["R"], "edge": g["an"]["edge"], "tedge": g["an"]["tedge"]})
+    return sorted(out, key=lambda x: x["kickoff"])
+
+
 def nfl_kickoff(g):
     return datetime.strptime(f"{g['day']} {g['time']}", "%Y-%m-%d %H:%M").replace(tzinfo=ET)
 
@@ -386,6 +399,36 @@ def run(a):
             k = f"nba|{g['id']}|{l['type']}"
             picks[k] = {"sport": "nba", "game": g["id"], "away": g["away"], "home": g["home"], **l, "kickoff": g["start"], "logged": iso(t_now), "result": None}
 
+    # NFL game bets (spread/total) from the full game analysis: Strong and Lean only, updated until kickoff,
+    # dropped if they fall to a toss-up before kickoff, graded at -110 from the final score
+    for g in nfl.get("pickem", []):
+        an = g.get("an")
+        if not an or g.get("scoreA") is not None or g.get("week") != nfl.get("week"): continue  # this week's games only
+        ko = nfl_kickoff(g)
+        if ko <= t_now: continue
+        for typ in ("spread", "total"):
+            k = f"nflgame|{g['id']}|{typ}"
+            if typ == "spread" and g.get("spread") is not None and an["conf"] != "Toss-up":
+                s = an["pickATS"]; line = -g["spread"] if s == "H" else g["spread"]
+                bet = {"type": "spread", "side": s, "team": g["home"] if s == "H" else g["away"], "line": line, "chance": an["cover"] if s == "H" else round(1 - an["cover"], 4), "conf": an["conf"]}
+            elif typ == "total" and g.get("total") is not None and an["tconf"] != "Toss-up":
+                s = an["pickTot"]; bet = {"type": "total", "side": s, "line": g["total"], "chance": an["over"] if s == "Over" else round(1 - an["over"], 4), "conf": an["tconf"]}
+            else:
+                if k in picks and picks[k].get("result") is None: del picks[k]
+                continue
+            why = sorted([x for c in an["R"].values() for x in c if x.get("pts", 0) >= .1], key=lambda x: -x["pts"])
+            picks[k] = {**picks.get(k, {}), "sport": "nflgame", "game": g["id"], "week": g["week"], "away": g["away"], "home": g["home"], **bet,
+                        "edge": an["edge"] if typ == "spread" else an["tedge"], "why": [x["txt"] for x in why[:3]], "kickoff": iso(ko),
+                        "logged": picks.get(k, {}).get("logged", iso(t_now)), "result": None}
+    for k, pk in picks.items():  # grade from nflverse's final scores (in data.json's pick'em list)
+        if pk["sport"] != "nflgame" or pk.get("result") is not None: continue
+        g = next((x for x in nfl.get("pickem", []) if x["id"] == pk["game"]), None)
+        if not g or g.get("scoreA") is None or g.get("scoreH") is None: continue
+        h, aw = g["scoreH"], g["scoreA"]; pk["final"] = f"{pk['away']} {aw} · {pk['home']} {h}"
+        x = ((h - aw) if pk["side"] == "H" else (aw - h)) + pk["line"] if pk["type"] == "spread" else (h + aw - pk["line"]) * (1 if pk["side"] == "Over" else -1)
+        pk["result"] = "push" if x == 0 else "win" if x > 0 else "loss"
+        pk["units"] = .909 if pk["result"] == "win" else -1.0 if pk["result"] == "loss" else 0.0
+
     # college football leans (spread/total), updated until kickoff
     for g in cfb.get("games", []):
         if g.get("state") != "pre" or datetime.fromisoformat(g["start"].replace("Z", "+00:00")) <= t_now: continue
@@ -559,11 +602,12 @@ def run(a):
     evp = [p for p in picks.values() if p["sport"] == "nflev"]
     evg = [p for p in evp if p.get("result") in ("win", "loss", "push")]
     cfbp = [p for p in picks.values() if p["sport"] == "cfb"]
+    ngp = [p for p in picks.values() if p["sport"] == "nflgame"]
     graded = sorted([p for p in picks.values() if p.get("result") in ("win", "loss", "push")], key=lambda p: p["kickoff"], reverse=True)
     recent = {"nflProps": [p for p in graded if p["sport"] == "nfl"][:15], "nflEv": [p for p in graded if p["sport"] == "nflev"][:15], "nbaProps": [p for p in graded if p["sport"] == "nba" and p.get("type") == "prop"][:24],
               "nhlProps": [p for p in graded if p["sport"] == "nhl"][:24], "cbb": [p for p in graded if p["sport"] == "cbb"][:15],
               "nbaTeams": [p for p in graded if p["sport"] == "nba" and p.get("type") != "prop"][:15],
-              "cfb": [p for p in graded if p["sport"] == "cfb"][:15]}
+              "cfb": [p for p in graded if p["sport"] == "cfb"][:15], "nflGame": [p for p in graded if p["sport"] == "nflgame"][:15]}
     track = {"nfl": {**summary(nflp), "buckets": buckets, "pending": sum(p.get("result") is None for p in nflp),
                      "byWeek": {str(w): summary([p for p in nflp if p["week"] == w]) for w in sorted({p["week"] for p in nflp})},
                      "top": {**summary(top), "clv": clv(top), "pending": sum(p.get("result") is None for p in top),
@@ -584,6 +628,9 @@ def run(a):
                      "pending": sum(p.get("result") is None for p in cfbp)},
              "nba": {"spread": summary([p for p in nbap if p["type"] == "spread"]), "total": summary([p for p in nbap if p["type"] == "total"]),
                      "pending": sum(p.get("result") is None for p in nbap)},
+             "nflGame": {"spread": summary([p for p in ngp if p["type"] == "spread"]), "total": summary([p for p in ngp if p["type"] == "total"]),
+                         "strong": summary([p for p in ngp if p["conf"] == "Strong"]), "lean": summary([p for p in ngp if p["conf"] == "Lean"]),
+                         "units": round(sum(p.get("units", 0) for p in ngp if p.get("result")), 2), "pending": sum(p.get("result") is None for p in ngp)},
              "recent": recent, "since": min((p["logged"] for p in picks.values()), default=None)}
     track["ready"] = [ready_row("NFL props", top, .542), ready_row("NBA props", nbaprops, .542), ready_row("NHL props", nhlprops, .542),
                       ready_row("NFL sportsbook edges", evp, None)]
@@ -670,7 +717,8 @@ def run(a):
              "cbbGames": [{x: g.get(x) for x in ("id", "start", "day", "state", "detail", "neutral", "home", "away", "scoreH", "scoreA", "odds", "pH", "tv", "leans")} for g in cbb.get("games", []) if g["home"].get("rank") or g["away"].get("rank") or g.get("leans")],
              "cbbReady": cbb.get("ready"),
              "nbaPicks": sorted([{**p, "img": imgs.get(p["id"], "")} for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24], "nbaInjuries": nba_inj_now[:10], "injuryNews": {"nfl": nfl_inj, "nba": nba_inj},
-             "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL}
+             "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL,
+             "nflGameBets": nfl_game_bets(picks, nfl, t_now)}
     json.dump(today, open(a.out, "w"), separators=(",", ":"))
     print(f"today: {len(nfl_top)} NFL picks, {len(nba_day_games)} NBA games, {len(nba_top)} NBA props; track NFL {track['nfl']['w']}-{track['nfl']['l']} "
           f"({track['nfl']['pending']} pending), NBA ATS {track['nba']['spread']['w']}-{track['nba']['spread']['l']}, totals {track['nba']['total']['w']}-{track['nba']['total']['l']}")

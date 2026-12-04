@@ -869,6 +869,8 @@ const WEST=["SF","SEA","LA","LAC","LV","ARI"],EAST=["NE","NYJ","NYG","BUF","MIA"
 const PKA={};
 const ordn=n=>n+(n%100>=11&&n%100<=13?"th":["th","st","nd","rd"][n%10]||"th");
 function pkAnalyze(g){if(PKA[g.id])return PKA[g.id];
+  if(g.an){const a=g.an,R={};for(const [c,l] of Object.entries(a.R))R[c]=l.map(x=>({...x,txt:esc(x.txt)}));  // the same analysis the tracked NFL game bets use (nfl_analysis.py)
+    return PKA[g.id]={R,edge:a.edge,cover:a.cover,pickATS:a.pickATS,conf:a.conf,pm:pkMkt(g),pSU:Math.max(.01,Math.min(.99,cdf(zinv(pkMkt(g))+a.edge/13.5)))};}
   const T=D.nflTeams||{},A=T[g.away],H=T[g.home],R={Market:[],Strength:[],Matchups:[],"QB & injuries":[],Situation:[],Weather:[]};
   const add=(cat,txt,side,pts)=>R[cat].push({txt,side,pts:pts||0});const sp=g.spread;let edge=0;
   const fav=sp==null?null:sp>0?"H":sp<0?"A":null,dog=fav==="H"?"A":fav==="A"?"H":null,tm=s=>s==="H"?g.home:g.away,sgn=s=>s==="H"?1:-1;
