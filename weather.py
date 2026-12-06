@@ -40,29 +40,52 @@ def geocode(city, state):
     return res
 
 
+def describe(w):
+    """Plain-words precipitation: Light/Steady/Heavy rain, Showers, Thunderstorms, Freezing rain, Snow, with inches over the game."""
+    c, pr, rate, sn = w.get("code") or 0, w.get("precip") or 0, w.get("rate") or 0, w.get("snowIn") or 0
+    if sn >= .1 or 71 <= c <= 77 or c in (85, 86):
+        return f"{'Heavy snow' if sn >= 1 or c in (75, 86) else 'Snow'}{f' ({sn:.1f} in)' if sn >= .1 else ''}"
+    if c in (66, 67): return "Freezing rain"
+    if 95 <= c <= 99: return f"Thunderstorms{f' ({pr:.2f} in)'.replace('(0.', '(.') if pr >= .05 else ''}"
+    if pr < .02 and w["rain"] < 50: return ""
+    kind = "Heavy rain" if rate >= .3 or c in (65, 82) else "Steady rain" if rate >= .1 or c in (63, 81) else "Showers" if c == 80 else "Light rain" if pr >= .02 else "Rain possible"
+    amt = f"{pr:.2f} in".replace("0.", ".") if pr >= .02 else ""
+    return f"{kind} ({', '.join(x for x in (amt, str(w['rain']) + '% chance') if x)})"
+
+
 def flag(w):
     bits = []
-    if w["wind"] >= 15 or w["gust"] >= 25: bits.append(f"Wind {round(w['wind'])} mph")
-    if w["snow"]: bits.append("Snow")
-    elif w["rain"] >= 50: bits.append(f"Rain {w['rain']}%")
-    if w["temp"] <= 25: bits.append(f"{round(w['temp'])}°F")
+    d = describe(w)
+    if d: bits.append(d)
+    if w["wind"] >= 15 or w["gust"] >= 25: bits.append(f"Wind {round(w['wind'])} mph, gusts {round(w['gust'])}")
+    elif w["wind"] >= 10 and d: bits.append(f"Wind {round(w['wind'])} mph")
+    if w["temp"] <= 32: bits.append(f"Cold {round(w['temp'])}°F")
+    elif w["temp"] >= 90: bits.append(f"Hot {round(w['temp'])}°F")
     return " · ".join(bits)
 
 
 def forecast(lat, lon, kickoff_iso):
+    """Weather over the game window (kickoff to +3 hours): strongest wind, total rain/snow, worst conditions."""
     t = datetime.fromisoformat(kickoff_iso.replace("Z", "+00:00")).astimezone(timezone.utc)
     hours = (t - datetime.now(timezone.utc)).total_seconds() / 3600
     if hours < -4 or hours > 24 * 7: return None
     d = _get("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode({
-        "latitude": lat, "longitude": lon, "hourly": "temperature_2m,precipitation_probability,wind_speed_10m,wind_gusts_10m,snowfall",
-        "temperature_unit": "fahrenheit", "wind_speed_unit": "mph", "timezone": "UTC", "forecast_days": 8}))
+        "latitude": lat, "longitude": lon,
+        "hourly": "temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,snowfall,weather_code",
+        "temperature_unit": "fahrenheit", "wind_speed_unit": "mph", "precipitation_unit": "inch", "timezone": "UTC", "forecast_days": 8}))
     h = d.get("hourly") or {}
     times = h.get("time") or []
     key = t.strftime("%Y-%m-%dT%H:00")
     if key not in times: return None
-    i = times.index(key)
-    pick = lambda k: (h.get(k) or [None] * len(times))[i]
-    w = {"wind": round(pick("wind_speed_10m") or 0), "gust": round(pick("wind_gusts_10m") or 0), "temp": round(pick("temperature_2m") or 0),
-         "rain": int(pick("precipitation_probability") or 0), "snow": (pick("snowfall") or 0) > 0}
+    i = times.index(key); idx = [j for j in range(i, min(i + 4, len(times)))]
+    col = lambda k: [((h.get(k) or [None] * len(times))[j] or 0) for j in idx]
+    rate = max(col("precipitation")); codes = col("weather_code")
+    sev = lambda c: 5 if 95 <= c <= 99 else 4 if c in (66, 67) or 71 <= c <= 77 or c in (85, 86) else 3 if c in (65, 82) else 2 if c in (63, 81) else 1 if c in (61, 80, 51, 53, 55) else 0
+    w = {"wind": round(max(col("wind_speed_10m"))), "gust": round(max(col("wind_gusts_10m"))), "temp": round(col("temperature_2m")[0]),
+         "rain": int(max(col("precipitation_probability"))), "precip": round(sum(col("precipitation")[:3]), 2), "rate": round(rate, 2),
+         "snowIn": round(sum(col("snowfall")[:3]) / 2.54, 1), "code": int(max(codes, key=sev))}
+    w["snow"] = w["snowIn"] > 0 or 71 <= w["code"] <= 77 or w["code"] in (85, 86)
+    w["heavy"] = w["rate"] >= .3 or w["code"] in (65, 82) or 95 <= w["code"] <= 99
+    w["desc"] = describe(w)
     w["flag"] = flag(w)
     return w

@@ -169,7 +169,7 @@ function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
   // weather alerts for every outdoor game on the next NFL day, whether or not it has picks
   const wxd=[...new Set((D.nflPicks||[]).map(g=>dayPT(g.kickoff)))].sort().find(d=>d>=todayPT);
   const W=(D.nflPicks||[]).filter(g=>g.wx&&dayPT(g.kickoff)===wxd);
-  if(W.length)h+=`<div class="wxalert"><b>☂ Weather to watch</b>${W.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Wind, heavy rain and snow cut passing and help unders and rushing. Passing and receiving overs in these games are marked down.</div></div>`;
+  if(W.length)h+=`<div class="wxalert"><b>☂ Weather to watch</b>${W.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Forecast for the game window (kickoff to final whistle), with rain amounts in inches. Strong wind, heavy rain and snow cut passing and help unders and rushing; a chance of light showers barely matters. Passing and receiving overs are marked down by how bad it gets.</div></div>`;
   if(!S.length){h+=`<p class="sub">${D.nflLinesAt?"No props cleared the 54% break-even for the next games yet.":"Picks show up after the Thursday and Sunday morning line pulls."} <a href="nfl.html?tab=match" style="color:var(--accent)">All NFL props ›</a></p>`+gbList()+evList();$("#nflpicks").innerHTML=h;return;}
   const label=dd===todayPT?"Today":new Date(dd+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
   h+=`<div class="dayhead">${label} · ${S.length} game${S.length>1?"s":""}</div>`;

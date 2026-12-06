@@ -168,11 +168,14 @@ def nfl_price(p, pr, idx):
     return {"line": line, "fair": psum / wsum, "n": n}
 
 
+from nfl_analysis import rain_sev
+
+
 def wx_shift(g, stat):
     """Shade the over chance for bad kickoff weather (mirrors wxShift on the NFL page)."""
     w = g.get("wx") or {}
     if not w or g.get("roof") in ("dome", "closed"): return 0.0
-    s = min(1.0, max(0, (w.get("wind", 0) - 12) / 12) + max(0, (w.get("gust", 0) - 28) / 40) + (.4 if w.get("snow") else 0) + (.25 if w.get("rain", 0) >= 70 else 0))
+    s = min(1.0, max(0, (w.get("wind", 0) - 12) / 12) + max(0, (w.get("gust", 0) - 28) / 40) + (.4 if w.get("snow") else 0) + rain_sev(w))
     return -.04 * s if stat in ("Pass Yds", "Rec Yds", "Receptions") else .02 * s if stat in ("Rush Yds", "Rush Att") else 0.0
 
 

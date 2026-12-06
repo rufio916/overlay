@@ -39,10 +39,16 @@ def ml_prob(g):
     return cdf(g["spread"] / SD_MARGIN) if g.get("spread") is not None else .5
 
 
+def rain_sev(w):
+    """How much rain matters: heavy rain or storms a lot, steady rain some, a chance of showers barely."""
+    if "rate" not in w: return .25 if (w.get("rain") or 0) >= 70 else 0  # older forecasts without amounts
+    return .35 if w.get("heavy") else .15 if (w.get("rate") or 0) >= .1 else .05 if (w.get("precip") or 0) >= .05 else 0
+
+
 def wx_severity(g):
     w = g.get("wx") or {}
     if not w or g.get("roof") in ("dome", "closed"): return 0.0
-    return min(1.0, max(0, ((w.get("wind") or 0) - 12) / 12) + max(0, ((w.get("gust") or 0) - 28) / 40) + (.4 if w.get("snow") else 0) + (.25 if (w.get("rain") or 0) >= 70 else 0))
+    return min(1.0, max(0, ((w.get("wind") or 0) - 12) / 12) + max(0, ((w.get("gust") or 0) - 28) / 40) + (.4 if w.get("snow") else 0) + rain_sev(w))
 
 
 def conf_of(c):
@@ -141,8 +147,8 @@ def analyze(g, teams, injuries, absences):
         bad = sev > 0
         temp = f"{wx['temp']}°F, " if wx.get("temp") is not None else ""
         gust = f" (gusts {wx['gust']})" if wx.get("gust") else ""
-        rain = f", {wx['rain']}% rain" if wx.get("rain") else ""
-        add("Weather", f"Forecast at kickoff: {temp}wind {wx.get('wind', '?')} mph{gust}{rain}{', snow' if wx.get('snow') else ''}."
+        rain = f", {wx['desc'][0].lower() + wx['desc'][1:]}" if wx.get("desc") else f", {wx['rain']}% chance of rain" if wx.get("rain") else ""
+        add("Weather", f"Forecast for the game: {temp}wind {wx.get('wind', '?')} mph{gust}{rain}{', snow' if wx.get('snow') and not wx.get('desc') else ''}."
             + (" Bad weather shrinks scoring, which helps the underdog and the under." if bad else ""), dog if bad else None, .4 * sev if bad and dog else 0)
         if bad:
             if dog: edge += sgn(dog) * .4 * sev
