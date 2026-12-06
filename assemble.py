@@ -34,11 +34,31 @@ def calib():
     try: return json.dumps(json.load(open(os.path.join(here, "history.json"))).get("calib") or {})
     except Exception: return "{}"
 
+def fresh(name, data_f):
+    """'Updated …' bar under the header: when this page's data was built, and for NFL when the sportsbook lines were pulled.
+    Times are written in the viewer's own time zone; it turns amber when the data is over 12 hours old."""
+    try: d = json.load(open(os.path.join(here, data_f)))
+    except Exception: return ""
+    gen = d.get("generated") or ""
+    lines = (d.get("odds") or {}).get("fetched") if name == "nfl" else d.get("nflLinesAt") if name == "today" else None
+    if name in ("nba", "nhl", "cbb", "cfb"): lines = gen  # DraftKings/ESPN lines are re-pulled on every refresh
+    return (f'<div class="freshbar" data-gen="{gen}" data-lines="{lines or ""}" data-ln="{"NFL lines" if name == "today" else "Lines"}"></div>'
+            '<style>.freshbar{max-width:1200px;margin:6px auto 0;padding:0 16px;font-size:12px;color:var(--muted);font-family:var(--mono)}.freshbar b{font-weight:600;color:var(--fg)}.freshbar .old{color:var(--warn)}</style>'
+            '<script>(function(){const e=document.querySelector(".freshbar");if(!e)return;'
+            'const f=s=>{if(!s)return "";const d=new Date(s.replace(/([+-]\\d\\d:\\d\\d)$/,"$1"));if(isNaN(d))return "";const h=(Date.now()-d)/36e5;'
+            'const t=d.toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});'
+            'const ago=h<1?Math.max(1,Math.round(h*60))+" min ago":h<48?Math.round(h)+" hr ago":Math.round(h/24)+" days ago";'
+            'return `<b class="${h>12?"old":""}">${t}</b> (${ago})`;};'
+            'const g=f(e.dataset.gen),l=f(e.dataset.lines);'
+            'e.innerHTML=(g?"Data updated "+g:"")+(l&&e.dataset.lines!==e.dataset.gen?` · ${e.dataset.ln} pulled ${l}`:"");})();</script>')
+
+
 def build(name, out=None):
     part, data_f, default_out, title = PAGES[name]
     data = rd(data_f).replace("</", "<\\/")
     shared = "" if name == "nfl" else "\n".join(re.findall(r"<style>.*?</style>", rd("body.part"), re.S))
     body = re.sub(r'<nav class="sport".*?</nav>', lambda m: nav(name), rd(part), count=1, flags=re.S).replace("__DATA__", data).replace("__CALIB__", calib())
+    body = re.sub(r"</header>", lambda m: m.group(0) + fresh(name, data_f), body, count=1)
     page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + shared + body + SW
     out = out or os.path.join(here, default_out)
     open(out, "w").write(page)
