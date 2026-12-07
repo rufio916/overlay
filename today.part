@@ -244,8 +244,9 @@ function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
   const tabs=$("#games .gtabs");if(!live.length){tabs.insertAdjacentHTML("afterend",'<p class="sub">No games today.</p>');tabs.remove();return;}
   let pick=null;try{pick=localStorage.getItem("overlay-today-gtab");}catch(e){}if(!live.some(p=>p.dataset.sport===pick))pick=live[0].dataset.sport;
   tabs.innerHTML=live.map(p=>`<button role="tab" data-s="${p.dataset.sport}" aria-selected="${p.dataset.sport===pick}">${p.dataset.sport}<span class="n">${count(p)}</span></button>`).join("");
-  const show=s=>{live.forEach(p=>p.hidden=p.dataset.sport!==s);tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.s===s));try{localStorage.setItem("overlay-today-gtab",s);}catch(e){}};
-  tabs.onclick=e=>{const b=e.target.closest("button");if(b)show(b.dataset.s);};show(pick);})();
+  // look the panes and buttons up on every click: the collapsible section rebuilds this markup later, which drops handlers on the old nodes
+  const show=s=>{document.querySelectorAll("#games .gpane").forEach(p=>p.hidden=p.dataset.sport!==s);document.querySelectorAll("#games .gtabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.s===s));try{localStorage.setItem("overlay-today-gtab",s);}catch(e){}};
+  document.addEventListener("click",e=>{const b=e.target.closest("#games .gtabs button");if(b)show(b.dataset.s);});show(pick);})();
 
 // ---------- injury news ----------
 (function(){const n=D.injuryNews||{nfl:[],nba:[]};const items=[...n.nfl.map(x=>({...x,sp:"nfl"})),...n.nba.map(x=>({...x,sp:"nba"}))].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,10);
