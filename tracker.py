@@ -135,7 +135,11 @@ def shift_over(stat, book_line, fair, line, sd):
             m = (lo + hi) / 2
             if pois_over(m, book_line) > fair: hi = m
             else: lo = m
-        return pois_over((lo + hi) / 2, line)
+        m = (lo + hi) / 2
+        if abs(line - round(line)) < 1e-9:  # whole-number line: landing exactly on it is a push, so leave it out of both sides
+            k = int(round(line)); p_eq = math.exp(-m) * m ** k / math.factorial(k)
+            return pois_over(m, line) / max(1e-9, 1 - p_eq)
+        return pois_over(m, line)
     s = max(sd, .65 * book_line) if book_line < 30 and stat.endswith("Yds") else sd
     return 1 - cdf((line - (book_line + s * zinv(fair))) / s)
 
@@ -635,7 +639,8 @@ def run(a):
                          "strong": summary([p for p in ngp if p["conf"] == "Strong"]), "lean": summary([p for p in ngp if p["conf"] == "Lean"]),
                          "units": round(sum(p.get("units", 0) for p in ngp if p.get("result")), 2), "pending": sum(p.get("result") is None for p in ngp)},
              "recent": recent, "since": min((p["logged"] for p in picks.values()), default=None)}
-    track["ready"] = [ready_row("NFL props", top, .542), ready_row("NBA props", nbaprops, .542), ready_row("NHL props", nhlprops, .542),
+    v2 = lambda L: [p for p in L if p.get("v") == MODEL_V]  # the Ready check judges the current model (from Nov 27) only
+    track["ready"] = [ready_row("NFL props", v2(top), .542), ready_row("NBA props", v2(nbaprops), .542), ready_row("NHL props", v2(nhlprops), .542),
                       ready_row("NFL sportsbook edges", evp, None)]
 
     # ---------- 5. Today page data ----------

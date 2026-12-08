@@ -15,6 +15,9 @@ SEASON_START = date(2026, 11, 2)
 MIN_GAMES = 6          # Overlay's ratings and leans switch on once most teams have this many D-I games
 LAM = 3.0
 LEAN_SPREAD, LEAN_TOTAL = 4, 6
+# Leans paused (Dec 7): 309-333 overall and 207-237 since Nov 27, below a coin flip. The rating model is too rough
+# for college basketball's spreads and totals; it needs real efficiency ratings before it's worth tracking again.
+LEANS_ON = False
 
 
 def get_json(url, local, fname):
@@ -100,12 +103,12 @@ def build(local=None, cache_path="cbb_scores.json"):
                 if ready and o and h in d1 and a in d1:
                     if o.get("spreadH") is not None:
                         dlt = (ph - pa) + o["spreadH"]
-                        if abs(dlt) >= LEAN_SPREAD:
+                        if LEANS_ON and abs(dlt) >= LEAN_SPREAD:
                             sd = "H" if dlt > 0 else "A"
                             g["leans"].append({"type": "spread", "side": sd, "team": H["abbr"] if sd == "H" else A["abbr"], "line": o["spreadH"] if sd == "H" else -o["spreadH"], "by": round(abs(dlt), 1)})
                     if o.get("total") is not None:
                         dlt = (ph + pa) - o["total"]
-                        if abs(dlt) >= LEAN_TOTAL: g["leans"].append({"type": "total", "side": "Over" if dlt > 0 else "Under", "line": o["total"], "by": round(abs(dlt), 1)})
+                        if LEANS_ON and abs(dlt) >= LEAN_TOTAL: g["leans"].append({"type": "total", "side": "Over" if dlt > 0 else "Under", "line": o["total"], "by": round(abs(dlt), 1)})
             for T_, side in ((H, "h"), (A, "a")):
                 t = fold(T_["id"])
                 if t in d1: teams[T_["id"]] = {"abbr": T_["abbr"], "name": T_["name"], "gp": cnt[t], "rating": round(float(rating.get(t, 0)), 1), "ratingRank": rk.get(t),

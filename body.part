@@ -347,7 +347,10 @@ function sdFor(pr){const k=SDK[pr.stat]||.5;
 // low yardage lines (backups, change-of-pace backs) are lumpy, so they get a wider spread than a bell curve would
 function poisOver(m,ln){let c=0,t=Math.exp(-m);for(let i=0;i<=Math.floor(ln);i++){if(i)t*=m/i;c+=t;}return 1-c;}
 function shiftOver(stat,bookLine,fair,line,sd){if(Math.abs(bookLine-line)<1e-9)return fair;
-  if(stat==="Receptions"){let lo=.01,hi=20;for(let i=0;i<50;i++){const m=(lo+hi)/2;poisOver(m,bookLine)>fair?hi=m:lo=m;}return poisOver((lo+hi)/2,line);}
+  if(stat==="Receptions"){let lo=.01,hi=20;for(let i=0;i<50;i++){const m=(lo+hi)/2;poisOver(m,bookLine)>fair?hi=m:lo=m;}const m=(lo+hi)/2;
+    // whole-number line: landing exactly on it is a push (refunded), so it counts for neither side
+    if(Math.abs(line-Math.round(line))<1e-9){const k=Math.round(line);let pe=Math.exp(-m);for(let i=1;i<=k;i++)pe*=m/i;return poisOver(m,line)/Math.max(1e-9,1-pe);}
+    return poisOver(m,line);}
   const s=bookLine<30&&stat.endsWith("Yds")?Math.max(sd,.65*bookLine):sd;return 1-cdf((line-(bookLine+s*zinv(fair)))/s);}
 function zinv(p){let lo=-8,hi=8;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(cdf(m)<p)lo=m;else hi=m;}return(lo+hi)/2;}
 // every sportsbook's two-sided line for this prop: no-vig over chance at its own line
