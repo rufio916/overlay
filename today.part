@@ -110,6 +110,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .bbmore{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;text-align:center;padding:10px;margin-top:4px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;color:var(--fg)}.bbmore:hover{border-color:var(--accent)}
 .scard{display:flex;flex-direction:column}.srow{display:grid;grid-template-columns:1fr auto 64px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.srow:first-child{border-top:0}
 .srow b{display:block;font-size:15px}.srow .sub{font-size:12px}.srec{font:600 15px var(--mono)}.spct{font:700 18px var(--mono);text-align:right}.spct.up{color:var(--pos)}.spct.down{color:var(--neg)}
+.bblink .bbhint{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}
 </style>
 <header class="top">
   <div class="topin">
@@ -206,6 +207,11 @@ function bestItems(){const now=Date.now(),soon=now+36*3600e3,T=D.track||{},out=[
       why:[`Fair price ${fmtOdds(fairA)} (${esc(x.src||"Pinnacle")}, fee removed) vs ${fmtOdds(x.price)} at ${BOOKN[x.book]||x.book}: a <b>${(x.ev*100).toFixed(1)}%</b> edge`,
         `Usually a long shot: you lose most of these, but the price pays enough to come out ahead over many bets`,`Edges close within hours, so check the price before betting`]});}
   return out;}
+// what the link opens, in plain words (it used to say "Open in the NBA tab", which didn't say what you'd get)
+const linkTxt=x=>x.prop?`Full player breakdown ›<span class="bbhint">Matchup, recent games, usage, injuries and a line checker</span>`
+  :x.game?`Full game analysis ›<span class="bbhint">Every factor for both teams, plus the pick'em tab</span>`
+  :x.tier==="Edge"?`All lines for this game ›<span class="bbhint">Every sportsbook's price side by side</span>`
+  :`Full matchup breakdown ›<span class="bbhint">Both teams, injuries, lines and every player in the game</span>`;
 let BBF="All",BBALL=false;const BBTOP=10;
 function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),done=all.filter(x=>x.result&&x.result!=="void");
   const score=x=>x.tier==="Edge"?.02+x.ev:x.chance-x.be;live.sort((a,b)=>score(b)-score(a));
@@ -220,7 +226,7 @@ function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),
     const right=x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:x.final?`<span class="tag">${esc(x.final)}</span>`:""}`
       :x.tier==="Edge"?`<b class="bbpct">+${(x.ev*100).toFixed(1)}%</b><span class="tier t-Edge">Edge</span>`:`<b class="bbpct">${pct(x.chance)}${x.hist?"*":""}</b><span class="tier t-${tier}">${tier}</span>`;
     return `<details class="bb"><summary><div class="bbpic">${pic}</div><div class="bbmain"><div class="bbtitle"><span class="bbsp">${x.sp}</span>${esc(x.title)}</div>${bet?`<div class="bbbet">${bet}</div>`:""}<div class="bbsub">${esc(x.sub)}</div></div><div class="bbr">${right}</div></summary>
-      <div class="bbwhy">${whyHtml(x)}<a class="bblink" href="${x.href}">Open in the ${x.sp} tab ›</a></div></details>`;};
+      <div class="bbwhy">${whyHtml(x)}<a class="bblink" href="${x.href}">${linkTxt(x)}</a></div></details>`;};
   const wx=(D.nflPicks||[]).filter(g=>g.wx&&new Date(g.kickoff)>Date.now()&&new Date(g.kickoff)<Date.now()+36*3600e3);
   let h=`<div class="bbhead"><h3>Today's best bets</h3><button class="info" data-info="bbinfo" aria-label="How these are picked">i</button></div>
     <div class="infobox" id="bbinfo" hidden><p><b>Player props</b> are PrizePicks More/Less picks; they need about 54% to beat a 6-pick Flex. <b>Game bets</b> (spreads and totals) are at a sportsbook at -110 and need 52.4%. <b>Price edges</b> are sportsbook prices better than the fair price; they're usually long shots.</p>
