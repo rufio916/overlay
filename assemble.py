@@ -44,7 +44,7 @@ def fresh(name, data_f):
     lines = (d.get("odds") or {}).get("fetched") if name == "nfl" else d.get("nflLinesAt") if name == "today" else None
     if name in ("nba", "nhl", "cbb", "cfb"): lines = gen  # DraftKings/ESPN lines are re-pulled on every refresh
     return (f'<div class="freshbar" data-gen="{gen}" data-lines="{lines or ""}" data-ln="{"NFL lines" if name == "today" else "Lines"}"></div>'
-            '<style>.freshbar{max-width:1200px;margin:6px auto 0;padding:0 16px;font-size:12px;color:var(--muted);font-family:var(--mono)}.freshbar b{font-weight:600;color:var(--fg)}.freshbar .old{color:var(--warn)}</style>'
+            '<style>.freshbar{max-width:1180px;margin:6px auto 0;padding:0 16px;font-size:12px;color:var(--muted);font-family:var(--mono)}.freshbar b{font-weight:600;color:var(--fg)}.freshbar .old{color:var(--warn)}</style>'
             '<script>(function(){const e=document.querySelector(".freshbar");if(!e)return;'
             'const f=s=>{if(!s)return "";const d=new Date(s.replace(/([+-]\\d\\d:\\d\\d)$/,"$1"));if(isNaN(d))return "";const h=(Date.now()-d)/36e5;'
             'const t=d.toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});'
@@ -60,7 +60,7 @@ def build(name, out=None):
     shared = "" if name == "nfl" else "\n".join(re.findall(r"<style>.*?</style>", rd("body.part"), re.S))
     body = re.sub(r'<nav class="sport".*?</nav>', lambda m: nav(name), rd(part), count=1, flags=re.S).replace("__DATA__", data).replace("__CALIB__", calib()).replace("__PAGE__", name)
     body = re.sub(r"</header>", lambda m: m.group(0) + fresh(name, data_f), body, count=1)
-    page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + shared + body + SW
+    page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + shared + body + rd("polish.part") + SW  # polish last so it wins
     out = out or os.path.join(here, default_out)
     open(out, "w").write(page)
     print("wrote", out, len(page))

@@ -1,0 +1,60 @@
+<style>
+/* ===== Polish layer (Dec 7): calmer type, fewer caps, one accent, softer lines. Loaded last on every page.
+   Delete this file's include in assemble.py to go back to the old look. ===== */
+:root{
+  --bg:#f1f3f6; --surface:#ffffff; --raised:#f5f7f9; --line:#e1e6ec;
+  --fg:#17212c; --muted:#58646f; --accent:#c4561c; --accent-soft:#f8e7dc;
+  --pos:#178350; --pos-soft:#e1f3e9; --neg:#b9343d; --neg-soft:#fae5e6; --warn:#946600; --warn-soft:#f8efd6;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1217; --surface:#151c23; --raised:#1c252e; --line:#232d38;
+  --fg:#e9eef3; --muted:#a0acb8; --accent:#f2955e; --accent-soft:#33241a;
+  --pos:#62cf98; --pos-soft:#17291f; --neg:#f28b92; --neg-soft:#2f1b1e; --warn:#e9be5c; --warn-soft:#2e2615;}}
+:root[data-theme="dark"]{
+  --bg:#0d1217; --surface:#151c23; --raised:#1c252e; --line:#232d38;
+  --fg:#e9eef3; --muted:#a0acb8; --accent:#f2955e; --accent-soft:#33241a;
+  --pos:#62cf98; --pos-soft:#17291f; --neg:#f28b92; --neg-soft:#2f1b1e; --warn:#e9be5c; --warn-soft:#2e2615;}
+
+/* text: a touch bigger and easier to read */
+body{font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.sub,.note,.lede,.why,.bbsub{color:var(--muted)}
+.sub{font-size:13px}.note{font-size:13px;line-height:1.5}
+.lede{font-size:15px;line-height:1.55}
+
+/* headings: sentence case instead of shouting; the condensed display font only for the logo, page titles and matchups */
+h2{font-size:30px;text-transform:none;letter-spacing:0;font-weight:700;margin-top:22px}
+.panel h3,.fold>.fhead h3,.bbhead h3{font-family:var(--body);font-size:17px;font-weight:600;text-transform:none;letter-spacing:-.005em}
+.fold>.fhead .fsum{font-size:13px}
+.xname,.verdict strong{text-transform:none;letter-spacing:0}
+.matchup{text-transform:none;letter-spacing:.01em}
+.sec,.dayhead,th,.controls label,.rlab,.stat span,.rec span,.gbcat>b,.pkwcat>b,.wxalert>b,.st{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600}
+.sec,.dayhead{color:var(--muted);margin-top:20px}
+
+/* navigation */
+nav.sport a{font-family:var(--body);font-weight:600;font-size:14px;letter-spacing:0;padding:7px 14px}
+@media (max-width:720px){nav.sport a{font-size:13.5px;padding:7px 0}}
+nav.tabs button{font-family:var(--body);font-weight:600;font-size:15px;text-transform:none;letter-spacing:0;padding:12px 12px 10px}
+header.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
+
+/* cards: no hard outlines, a bit more room, rounder */
+.panel{border-color:transparent;border-radius:var(--radius);padding:16px 18px}
+.panel.fold{padding:0}
+.game,.pcard,.pkgame,.tablebox{border-color:var(--line);border-radius:var(--radius)}
+.stat,.rec div,.rcell{border-radius:10px}
+.verdict{border-radius:10px}
+.sheet{border-left-color:var(--line)}
+:root:not([data-theme="light"]) .panel{box-shadow:none}
+@media (prefers-color-scheme: light){.panel,.game,.pcard{box-shadow:0 1px 2px rgba(20,30,40,.05)}}
+
+/* one accent: names are plain text; orange is for things you tap and the logo */
+.plink{color:var(--fg)}
+tr.click:hover .plink,.pcard:hover .plink,.pickrow:hover .plink{color:var(--accent);text-decoration:none}
+
+/* pills and chips: smaller, quieter */
+.pick{font-family:var(--body);font-size:12px;font-weight:700;letter-spacing:.04em;padding:3px 8px;border-radius:6px}
+.chip,.leanchip,.tier,.pkconf,.res,.st{border-radius:6px}
+.chip{font-size:11.5px}
+select,input[type=range]{border-radius:8px}
+.quick a,.gtabs button{font-weight:600}
+</style>
