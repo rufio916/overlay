@@ -70,7 +70,7 @@ jobs:
       - run: |
           git config user.name "overlay-bot"
           git config user.email "overlay-bot@users.noreply.github.com"
-          git add data.json nfl.html nba.json nba.html cfb.json cfb.html cfb_box.json nhl.json nhl.html nhl_box.json cbb.json cbb.html cbb_scores.json history.json today.json index.html
+          git add data.json nfl.html nba.json nba.html cfb.json cfb.html cfb_box.json nhl.json nhl.html nhl_box.json cbb.json cbb.html cbb_scores.json history.json today.json index.html record.html
           git diff --cached --quiet || git commit -m "Refresh data"
           git pull --rebase -q || true
           git push

@@ -79,6 +79,37 @@ html{scroll-behavior:smooth}
 .pkconf{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--raised);color:var(--muted)}.pkconf.s{background:var(--accent-soft);color:var(--accent)}.pkconf.l{color:var(--fg)}
 .gbwhy summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent)}.gbcat{margin-top:8px;font-size:13px}.gbcat>b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .gbr{display:flex;gap:6px;align-items:baseline;line-height:1.35;margin:3px 0}.pkside{flex:none;font-family:var(--mono);font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+.bbhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.bbhead h3{margin:0}
+.info{all:unset;cursor:pointer;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:600 12px var(--mono);color:var(--muted)}
+.info:hover{color:var(--fg);border-color:var(--fg)}
+.infobox{background:var(--raised);border-radius:8px;padding:4px 12px;margin:10px 0;font-size:13px;color:var(--muted)}.infobox b{color:var(--fg)}
+.bbf{margin:12px 0 6px}
+details.bb{border-top:1px solid var(--line)}details.bb:first-of-type{border-top:0}
+details.bb>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 0}
+details.bb>summary::-webkit-details-marker{display:none}
+.bbpic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--raised);display:grid;place-items:center;overflow:hidden}
+.bbpic .hs{width:40px;height:40px;object-fit:cover;margin:0}.bbpic .logo{width:28px;height:28px}
+.bbmain{flex:1 1 auto;min-width:0}
+.bbtitle{font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bbsp{flex:none;font:700 10px var(--mono);letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 4px}
+.bbbet{display:flex;gap:6px;align-items:center;margin-top:4px}.bbbet b{font-family:var(--mono);font-weight:600;font-size:14px}
+.bbsub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bbr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.bbpct{font:600 20px var(--mono)}
+.tier{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--raised);color:var(--muted)}
+.tier.t-Strong{background:var(--pos-soft);color:var(--pos)}.tier.t-Good{background:var(--accent-soft);color:var(--accent)}.tier.t-Edge{background:var(--warn-soft);color:var(--warn)}
+details.bb[open]>summary .bbtitle{text-decoration:underline;text-underline-offset:3px}
+.bbwhy{padding:0 0 12px 52px;font-size:13px}
+.bbwl{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--muted)}.bbwl b{color:var(--fg)}
+.bblink{display:inline-block;margin-top:8px;font-weight:600;font-size:13px;color:var(--accent);text-decoration:none}
+details.wxline{background:var(--warn-soft);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:13px}
+details.wxline>summary{cursor:pointer;font-weight:600;color:var(--warn)}details.wxline div{margin-top:3px}
+details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>summary{cursor:pointer;padding:10px 0;font-size:13px;color:var(--muted)}details.bbdone>summary b{color:var(--fg)}
+.bbfoot{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:10px 0 0;border-top:1px solid var(--line);padding-top:10px}.bbfoot a{color:var(--accent);font-weight:600;text-decoration:none}
+@media (max-width:420px){.bbwhy{padding-left:0}}
+.bbmore{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;text-align:center;padding:10px;margin-top:4px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;color:var(--fg)}.bbmore:hover{border-color:var(--accent)}
+.scard{display:flex;flex-direction:column}.srow{display:grid;grid-template-columns:1fr auto 64px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.srow:first-child{border-top:0}
+.srow b{display:block;font-size:15px}.srow .sub{font-size:12px}.srec{font:600 15px var(--mono)}.spct{font:700 18px var(--mono);text-align:right}.spct.up{color:var(--pos)}.spct.down{color:var(--neg)}
 </style>
 <header class="top">
   <div class="topin">
@@ -91,22 +122,20 @@ html{scroll-behavior:smooth}
 <main class="wrap">
   <h2 id="ttitle">Today</h2>
   <p class="lede" id="tlede"></p>
-  <div class="quick"><a href="nfl.html?tab=pickem">Pick'em</a><a href="nfl.html?tab=fantasy">Fantasy</a><a href="#" id="openall">Open all</a></div>
+  <div class="quick"><a href="nfl.html?tab=pickem">Pick'em</a><a href="nfl.html?tab=fantasy">Fantasy</a><a href="record.html">Track record</a></div>
   <div class="tgrid">
     <div class="tsec">
-      <div class="panel" id="nflpicks"></div>
-      <div class="panel" id="nbapicks"></div>
-      <div class="panel" id="nhlpicks"></div>
+      <div class="panel" id="best"></div>
       <div class="panel" id="games"><h3>Games today <span class="sub">Win chance from DraftKings · tap a game for details</span></h3>
         <div class="gtabs" role="tablist" aria-label="Sport"></div>
         <div class="gpane" id="nbagames" data-sport="NBA"></div><div class="gpane" id="nhlgames" data-sport="NHL"></div><div class="gpane" id="cfbgames" data-sport="CFB"></div><div class="gpane" id="cbbgames" data-sport="CBB"></div></div>
     </div>
     <div class="tsec">
-      <div class="panel" id="record"></div>
       <div class="panel" id="mybets"></div>
       <div class="panel" id="news"></div>
     </div>
   </div>
+  <div class="panel" id="record" hidden></div>
 </main>
 <footer class="wrap" style="padding-block:24px 32px"><p class="note"><span id="updated"></span> <span id="credits"></span> Data: nflverse, sportsdataverse, ESPN (scores, box scores, DraftKings lines for NBA, NHL and college), The Odds API (NFL props only). For entertainment and research only. Bet responsibly.</p></footer>
 <div class="toast" id="toast" hidden></div>
@@ -114,6 +143,7 @@ html{scroll-behavior:smooth}
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById("data").textContent);
+const PAGE="__PAGE__";  // "today" (index.html) or "record" (record.html): same data, different view
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>String(s||"").toLowerCase().replace(/ jr| sr| iii| ii/g,"").replace(/[^a-z]/g,"");
@@ -146,45 +176,66 @@ function pickRow(x,href,meta,second){const done=x.result&&x.result!=="void";
   return `<a class="pickrow" href="${href}"><div class="who">${hs(x)}<div><div class="pname plink">${esc(x.name)}</div><div class="sub">${meta}</div><div class="pickline"><span class="pick ${x.side==="More"?"more":"less"}">${x.side}</span><b>${x.line} ${esc(SHORTSTAT[x.stat]||x.stat)}</b>${x.odds!=null?` <span class="tag">${fmtOdds(x.odds)}</span>`:""}</div></div></div>
     <div class="r stack">${x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:""}`:`<span class="edge big ${x.chance>=.542?"hot":"cold"}">${pct(x.chance)}</span>${second?`<span class="tag">${second}</span>`:""}`}</div></a>`;}
 
-// ---------- NFL sportsbook bets priced better than fair (moneyline / spread / total) ----------
+// ---------- Today's best bets: every tracked pick across sports in one list, one row style ----------
 const BOOKN={fanduel:"FanDuel",draftkings:"DraftKings",betmgm:"BetMGM",espnbet:"ESPN BET",betrivers:"BetRivers",bovada:"Bovada",pinnacle:"Pinnacle"};
-function gbList(){const L=(D.nflGameBets||[]).filter(g=>new Date(g.kickoff)>Date.now()-4*3600e3);if(!L.length)return "";
-  const bt=b=>b.type==="spread"?`${b.team} ${b.line>0?"+":""}${b.line===0?"PK":b.line}`:`${b.side} ${b.line}`;
-  const tag=(g,s)=>s?`<span class="pkside">${s==="H"?g.home:s==="A"?g.away:s}</span>`:"";
-  const row=g=>{const why=Object.entries(g.R).filter(([,l])=>l.length).map(([c,l])=>`<div class="gbcat"><b>${c}</b>${l.map(x=>`<div class="gbr">${tag(g,x.side)}<span>${esc(x.txt)}${x.pts>=.05?` <em class="sub">(${x.pts.toFixed(1)} pt)</em>`:""}</span></div>`).join("")}</div>`).join("");
-    return `<div class="gbgame"><div class="ghead"><span>${logo("nfl",g.away)} ${g.away} @ ${logo("nfl",g.home)} ${g.home}</span><span class="sub">${when(g.kickoff)}</span></div>
-    <div class="gbbets">${g.bets.map(b=>`<div class="gbbet"><span class="pname">${bt(b)}</span><span class="pkconf ${b.conf==="Strong"?"s":"l"}">${b.conf}</span><span class="sub">${Math.round(b.chance*100)}%</span>${b.result?`<span class="res ${b.result}">${b.result}</span>`:""}</div>`).join("")}</div>
-    <details class="gbwhy"><summary>Game breakdown</summary>${why}<p class="sub" style="margin:6px 0 0">Overlay's edge: ${Math.abs(g.edge)<.05?"none on the spread":`${Math.abs(g.edge).toFixed(1)} pts toward ${g.edge>0?g.home:g.away}`}${g.total!=null?` · ${Math.abs(g.tedge).toFixed(1)} pts ${g.tedge>=0?"over":"under"} the total`:""}. Points in brackets are what each factor added.</p></details></div>`;};
-  return `<div class="dayhead" style="margin-top:14px">Overlay's NFL game bets · Week ${D.nflWeek}</div>`+L.map(row).join("")
-    +`<p class="sub" style="margin-top:6px">Spread and total bets from a full analysis of each game (market, team strength, matchups, QB and injuries, situation, weather). Strong and Lean only, tracked in the record at -110. Spreads are built to be 50/50, so even Strong bets are about 54-57%; you need 52.4% to break even.</p>`;}
-function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
-  const row=x=>`<div class="pickrow" style="cursor:default"><div><div class="pname">${esc(x.side)} ${x.market==="Moneyline"?"moneyline":x.market==="Spread"?(x.point>0?"+":"")+x.point:x.point}</div><div class="sub">${x.away} @ ${x.home} · ${when(x.kickoff)} · fair ${fmtOdds(x.fair>=.5?Math.round(-100*x.fair/(1-x.fair)):Math.round(100*(1-x.fair)/x.fair))} (${esc(x.src)})</div></div>
-    <div class="r stack">${x.result?`<span class="res ${x.result}">${x.result}</span>${x.units!=null?`<span class="tag">${x.units>=0?"+":""}${x.units}u</span>`:""}`:`<span class="big2">${fmtOdds(x.price)}</span><span class="tag">${BOOKN[x.book]||esc(x.book)} · +${(x.ev*100).toFixed(1)}%</span>`}</div></div>`;
-  return `<div class="dayhead" style="margin-top:14px">Sportsbook bets with an edge · Week ${D.nflWeek}</div>`+L.map(row).join("")
-    +`<p class="sub" style="margin-top:6px">A book's price beats the fair price (Pinnacle's odds with the fee removed) by 2.5%+. These usually last hours, not days, so check the price before betting. Tracked in the record in units (1 unit per bet).</p>`;}
-
-// ---------- Overlay's NFL prop picks (tracked) ----------
-(function(){const G=(D.nflPicks||[]).filter(g=>g.picks.length||(g.close||[]).length);let h=`<h3>Overlay's NFL picks <span class="sub">Props (the 3 best-rated in each game), game bets and sportsbook edges · Week ${D.nflWeek} · tracked in the record</span></h3>`;
-  const days=[...new Set(G.map(g=>dayPT(g.kickoff)))].sort();const dd=days.includes(todayPT)?todayPT:days.find(d=>d>todayPT);const S=G.filter(g=>dayPT(g.kickoff)===dd);
-  // weather alerts for every outdoor game on the next NFL day, whether or not it has picks
-  const wxd=[...new Set((D.nflPicks||[]).map(g=>dayPT(g.kickoff)))].sort().find(d=>d>=todayPT);
-  const W=(D.nflPicks||[]).filter(g=>g.wx&&dayPT(g.kickoff)===wxd);
-  if(W.length)h+=`<div class="wxalert"><b>☂ Weather to watch</b>${W.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Forecast for the game window (kickoff to final whistle), with rain amounts in inches. Strong wind, heavy rain and snow cut passing and help unders and rushing; a chance of light showers barely matters. Passing and receiving overs are marked down by how bad it gets.</div></div>`;
-  if(!S.length){h+=`<p class="sub">${D.nflLinesAt?"No props cleared the 54% break-even for the next games yet.":"Picks show up after the Thursday and Sunday morning line pulls."} <a href="nfl.html?tab=match" style="color:var(--accent)">All NFL props ›</a></p>`+gbList()+evList();$("#nflpicks").innerHTML=h;return;}
-  const label=dd===todayPT?"Today":new Date(dd+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
-  h+=`<div class="dayhead">${label} · ${S.length} game${S.length>1?"s":""}</div>`;
-  h+=S.map((g,k)=>{const head=`<div class="ghead"><span>${logo("nfl",g.away)} ${g.away} @ ${logo("nfl",g.home)} ${g.home}</span><span class="sub">${g.wx?`<span style="color:var(--warn)">${esc(g.wx)}</span> · `:""}${new Date(g.kickoff).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}</span></div>`;
-    const rows=g.picks.map(x=>pickRow(x,`nfl.html?open=${encodeURIComponent(norm(x.name)+"|"+x.stat)}`,`${x.pos?x.pos+" · ":""}${x.team} ${x.team===g.home?"vs":"@"} ${x.opp}`,"")).join("")
-      +((g.close||[]).length?`<div class="sub" style="margin:8px 0 0">${g.picks.length?"Next closest (under 54%, not tracked)":"Nothing cleared 54% here. Closest (not tracked)"}:</div>`+g.close.map(x=>pickRow(x,`nfl.html?open=${encodeURIComponent(norm(x.name)+"|"+x.stat)}`,`${x.pos?x.pos+" · ":""}${x.team} ${x.team===g.home?"vs":"@"} ${x.opp}`,"")).join(""):"");
-    return S.length>3?`<details class="gsum"${k<2?" open":""}><summary>${head}</summary>${rows}</details>`:head+rows;}).join("");
-  if(S.length===1){const g=S[0];const all=[...g.picks,...(g.close||[])];const best=[g.away,g.home].map(t=>all.filter(x=>x.team===t).sort((a,b)=>b.chance-a.chance)[0]).filter(Boolean);
-    if(best.length===2)h+=`<div class="panel" style="margin-top:12px;background:var(--raised);border-color:var(--accent)"><div class="dayhead" style="color:var(--accent)">Best 2-pick for this game</div>
-      ${best.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0"><div><b>${esc(x.name)}</b> <span class="tag">${x.team}</span><div class="pickline" style="margin-top:2px"><span class="pick ${x.side==="More"?"more":"less"}">${x.side}</span><b>${x.line} ${esc(x.stat)}</b></div></div><span class="edge ${x.chance>=.542?"hot":"cold"}">${pct(x.chance)}</span></div>`).join("")}
-      ${(()=>{const both=best[0].chance*best[1].chance;return `<p class="sub" style="margin:6px 0 0">PrizePicks needs players from two different teams, so this is the top-rated prop on each side. Both hit about <b>${pct(both)}</b> of the time. A 2-pick Power play pays 3x, so it needs about 33%${both<1/3?": the books make this a slight loser, so keep it small or skip it.":", and this clears it."}</p>`;})()}</div>`;}
-  const more=G.filter(g=>dayPT(g.kickoff)>dd).length;
-  h+=`<p class="sub" style="margin-top:8px">% = sportsbooks' consensus chance to hit at the PrizePicks line. Lines as of ${D.nflLinesAt?when(D.nflLinesAt):"–"}.${more?` ${more} more game${more>1?"s":""} later this week.`:""} <a href="nfl.html?tab=match" style="color:var(--accent)">All NFL props ›</a></p>`;
-  h+=gbList()+evList();
-  $("#nflpicks").innerHTML=h;})();
+const BE={prop:.542,game:.524};  // break-even: PrizePicks 6-pick Flex per leg, and -110 at a sportsbook
+const tierOf=(ch,be)=>ch-be>=.035?"Strong":ch-be>=.015?"Good":"Lean";
+const sgnL=l=>l===0?"PK":(l>0?"+":"")+l;
+const vsTxt=(x,home)=>`${x.team} ${x.team===home?"vs":"@"} ${x.opp}`;
+function bestItems(){const now=Date.now(),soon=now+36*3600e3,T=D.track||{},out=[];
+  const keep=iso=>{const t=new Date(iso).getTime();return dayPT(iso)===todayPT||(t>now&&t<soon);};
+  for(const g of D.nflPicks||[])for(const x of g.picks||[]){if(!keep(x.kickoff||g.kickoff))continue;
+    out.push({sp:"NFL",img:x.img,title:x.name,sub:`${x.pos?x.pos+" · ":""}${vsTxt(x,g.home)} · ${when(g.kickoff)}`,prop:x,chance:x.chance,be:BE.prop,ko:g.kickoff,result:x.result,actual:x.actual,
+      href:`nfl.html?open=${encodeURIComponent(norm(x.name)+"|"+x.stat)}`,
+      why:[`Sportsbooks' consensus chance at PrizePicks' line (fee removed): <b>${pct(x.raw)}</b>`,`Adjusted by Overlay's own track record: <b>${pct(x.chance)}</b>`,g.wx?`☂ Weather: ${esc(g.wx)}`:""]});}
+  for(const [sp,A,page] of [["NBA",D.nbaPicks,"nba"],["NHL",D.nhlPicks,"nhl"]])for(const x of A||[]){if(!keep(x.kickoff))continue;
+    out.push({sp,img:x.img,title:x.name,sub:`${vsTxt(x,x.home)} · ${when(x.kickoff)}`,prop:x,chance:x.chance,be:BE.prop,ko:x.kickoff,result:x.result,actual:x.actual,href:`${page}.html?open=${encodeURIComponent(x.id+"|"+x.stat)}`,
+      why:[`Overlay projects <b>${x.proj}</b> ${esc(x.stat)} against a line of ${x.line}`,x.mkt!=null?`DraftKings: <b>${pct(x.mkt)}</b> ${x.side}${x.odds!=null?` (${fmtOdds(x.odds)})`:""}, fee removed`:"",x.model!=null?`Overlay's model alone: ${pct(x.model)}`:"",
+        `Shown chance = 65% DraftKings + 35% model, adjusted by our track record: <b>${pct(x.chance)}</b>`]});}
+  const bt=b=>b.type==="spread"?`${b.team} ${sgnL(b.line)}`:`${b.side} ${b.line}`;
+  for(const g of D.nflGameBets||[]){if(!keep(g.kickoff))continue;for(const b of g.bets)
+    out.push({sp:"NFL",logo:["nfl",b.type==="spread"?b.team:g.home],title:bt(b),sub:`${b.type==="spread"?"Spread":"Total"} · ${g.away} @ ${g.home} · ${when(g.kickoff)}`,chance:b.chance,be:BE.game,tier:b.conf==="Strong"?"Strong":"Lean",
+      ko:g.kickoff,result:b.result,final:b.final,href:"nfl.html?tab=pickem",game:g});}
+  for(const g of D.nbaGames||[]){if(!keep(g.start))continue;for(const l of g.leans||[]){const s=(T.nba||{})[l.type]||{};
+    out.push({sp:"NBA",logo:["nba",l.type==="spread"?l.team:g.home],title:l.type==="spread"?`${l.team} ${sgnL(l.line)}`:`${l.side} ${l.line}`,sub:`${l.type==="spread"?"Spread":"Total"} · ${g.away} @ ${g.home} · ${when(g.start)}`,
+      chance:s.n?s.pct:.53,hist:true,be:BE.game,tier:"Lean",ko:g.start,result:null,href:`nba.html?game=${g.id}`,
+      why:[g.model?`Overlay's score: ${g.home} ${g.model.ptsH}, ${g.away} ${g.model.ptsA} (total ${g.model.total})`:"",`<b>${l.by} points</b> off the line`,s.n?`NBA ${l.type} leans so far: <b>${s.w}-${s.l}</b> (${pct(s.pct)}); the % shown is that record`:""]});}}
+  for(const x of D.nflEv||[]){if(!keep(x.kickoff))continue;const fairA=x.fair>=.5?-Math.round(100*x.fair/(1-x.fair)):Math.round(100*(1-x.fair)/x.fair);
+    out.push({sp:"NFL",logo:["nfl",x.side.length<=3?x.side:x.home],title:`${x.side} ${x.market==="Moneyline"?"moneyline":x.market==="Spread"?sgnL(x.point):x.point} ${fmtOdds(x.price)}`,
+      sub:`Price edge · ${BOOKN[x.book]||x.book} · ${x.away} @ ${x.home} · ${when(x.kickoff)}`,ev:x.ev,chance:x.fair,be:0,tier:"Edge",ko:x.kickoff,result:x.result,final:x.final,href:"nfl.html?tab=games",
+      why:[`Fair price ${fmtOdds(fairA)} (${esc(x.src||"Pinnacle")}, fee removed) vs ${fmtOdds(x.price)} at ${BOOKN[x.book]||x.book}: a <b>${(x.ev*100).toFixed(1)}%</b> edge`,
+        `Usually a long shot: you lose most of these, but the price pays enough to come out ahead over many bets`,`Edges close within hours, so check the price before betting`]});}
+  return out;}
+let BBF="All",BBALL=false;const BBTOP=10;
+function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),done=all.filter(x=>x.result&&x.result!=="void");
+  const score=x=>x.tier==="Edge"?.02+x.ev:x.chance-x.be;live.sort((a,b)=>score(b)-score(a));
+  const sports=["All",...["NFL","NBA","NHL"].filter(s=>all.some(x=>x.sp===s))];if(!sports.includes(BBF))BBF="All";
+  const f=L=>BBF==="All"?L:L.filter(x=>x.sp===BBF);
+  const tagSide=(g,s)=>s?`<span class="pkside">${s==="H"?g.home:s==="A"?g.away:s}</span>`:"";
+  const whyHtml=x=>x.game?Object.entries(x.game.R).filter(([,l])=>l.length).map(([c,l])=>`<div class="gbcat"><b>${c}</b>${l.map(r=>`<div class="gbr">${tagSide(x.game,r.side)}<span>${esc(r.txt)}${r.pts>=.05?` <em class="sub">(${r.pts.toFixed(1)} pt)</em>`:""}</span></div>`).join("")}</div>`).join("")
+    :`<ul class="bbwl">${x.why.filter(Boolean).map(w=>`<li>${w}</li>`).join("")}</ul>`;
+  const row=x=>{const tier=x.tier||tierOf(x.chance,x.be);const p=x.prop;
+    const pic=x.img?`<img class="hs" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">`:x.logo?logo(x.logo[0],x.logo[1],30):`<span class="bbdot"></span>`;
+    const bet=p?`<span class="pick ${p.side==="More"?"more":"less"}">${p.side}</span><b>${p.line} ${esc(SHORTSTAT[p.stat]||p.stat)}</b>`:"";
+    const right=x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:x.final?`<span class="tag">${esc(x.final)}</span>`:""}`
+      :x.tier==="Edge"?`<b class="bbpct">+${(x.ev*100).toFixed(1)}%</b><span class="tier t-Edge">Edge</span>`:`<b class="bbpct">${pct(x.chance)}${x.hist?"*":""}</b><span class="tier t-${tier}">${tier}</span>`;
+    return `<details class="bb"><summary><div class="bbpic">${pic}</div><div class="bbmain"><div class="bbtitle"><span class="bbsp">${x.sp}</span>${esc(x.title)}</div>${bet?`<div class="bbbet">${bet}</div>`:""}<div class="bbsub">${esc(x.sub)}</div></div><div class="bbr">${right}</div></summary>
+      <div class="bbwhy">${whyHtml(x)}<a class="bblink" href="${x.href}">Open in the ${x.sp} tab ›</a></div></details>`;};
+  const wx=(D.nflPicks||[]).filter(g=>g.wx&&new Date(g.kickoff)>Date.now()&&new Date(g.kickoff)<Date.now()+36*3600e3);
+  let h=`<div class="bbhead"><h3>Today's best bets</h3><button class="info" data-info="bbinfo" aria-label="How these are picked">i</button></div>
+    <div class="infobox" id="bbinfo" hidden><p><b>Player props</b> are PrizePicks More/Less picks; they need about 54% to beat a 6-pick Flex. <b>Game bets</b> (spreads and totals) are at a sportsbook at -110 and need 52.4%. <b>Price edges</b> are sportsbook prices better than the fair price; they're usually long shots.</p>
+      <p>Each % is Overlay's chance after adjusting for its own track record, so it's meant to be honest, not hopeful. Strong = well above break-even, Good = above, Lean = just above. Tap any pick for the reasons.</p></div>
+    <div class="gtabs bbf">${sports.map(s=>`<button data-bbf="${s}" aria-selected="${s===BBF}">${s}${s!=="All"?`<span class="n">${live.filter(x=>x.sp===s).length}</span>`:""}</button>`).join("")}</div>`;
+  if(wx.length&&(BBF==="All"||BBF==="NFL"))h+=`<details class="wxline"><summary>☂ Weather in ${wx.length} NFL game${wx.length>1?"s":""}</summary>${wx.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Passing and receiving overs in these games are marked down.</div></details>`;
+  const L=f(live),Dn=f(done);
+  h+=L.length?L.slice(0,BBALL?L.length:BBTOP).map(row).join("")+(L.length>BBTOP&&!BBALL?`<button class="bbmore" data-bbmore>Show ${L.length-BBTOP} more</button>`:""):`<p class="sub" style="padding:10px 0">${all.length?"Nothing left for today.":"No picks yet. NBA and NHL props show up after the morning refresh; NFL picks after the Thursday and Sunday morning line pulls."}</p>`;
+  if(Dn.length){const w=Dn.filter(x=>x.result==="win").length,l=Dn.filter(x=>x.result==="loss").length;h+=`<details class="bbdone"><summary>Earlier today · <b>${w}-${l}</b></summary>${Dn.map(row).join("")}</details>`;}
+  h+=`<p class="bbfoot"><a href="record.html">Track record ›</a><span>Updated ${ago(D.generated)}</span></p>`;
+  $("#best").innerHTML=h;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-bbf]");if(b){BBF=b.dataset.bbf;BBALL=false;renderBest();}
+  if(e.target.closest("[data-bbmore]")){BBALL=true;renderBest();}
+  const i=e.target.closest("[data-info]");if(i){const el=document.getElementById(i.dataset.info);if(el)el.hidden=!el.hidden;}});
+if(PAGE==="today")renderBest();
 
 // ---------- NBA games + leans ----------
 (function(){const G=D.nbaGames.filter(g=>g.day===todayPT||!nbaToday.length);let h=`<h3>NBA games ${nbaToday.length?"today":"next up"} <span class="sub">Win chance from DraftKings, plus Overlay's spread and total leans</span></h3>`;
@@ -195,15 +246,6 @@ function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
       <div class="r">${fin||live?`<span class="big2">${g.scoreA}-${g.scoreH}</span>`:g.pH!=null?`<span class="sub">${g.pH>=.5?g.home:g.away}</span><span class="big2">${pct(Math.max(g.pH,1-g.pH))}</span>`:""}</div></a>`;}).join("")
     +`<p class="sub" style="margin-top:6px">Leans show up only when Overlay's rough score is 3+ points off the spread or 5+ off the total. They're tracked below so you can see whether they hold up.</p>`;
   $("#nbagames").innerHTML=h;})();
-
-// ---------- Overlay's NBA prop picks (tracked) ----------
-(function(){const A=D.nbaPicks||[];const days=[...new Set(A.map(x=>x.day))].sort();const dd=days.includes(todayPT)?todayPT:days.find(d=>d>todayPT);const L=A.filter(x=>x.day===dd).sort((a,b)=>a.kickoff.localeCompare(b.kickoff)||b.chance-a.chance);
-  let h=`<h3>Overlay's NBA prop picks <span class="sub">Where our projection disagrees most with DraftKings · up to 8 a day · tracked in the record</span></h3>`;
-  if(L.length)h+=`<div class="dayhead">${dd===todayPT?"Today":new Date(dd+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}</div>`;
-  h+=L.length?L.map(x=>pickRow(x,`nba.html?open=${encodeURIComponent(x.id+"|"+x.stat)}`,`${x.team} ${x.team===x.home?"vs":"@"} ${x.opp} · ${new Date(x.kickoff).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}`,`DK ${pct(x.mkt)}`)).join("")
-    +`<p class="sub" style="margin-top:8px">Big % = Overlay's chance. DK = DraftKings' chance after the vig. Overlay has been overconfident so far, so lean on the record below before trusting these.</p>`
-    :'<p class="sub">No picks yet today. They show up once DraftKings posts player lines, usually by the morning refresh.</p>';
-  $("#nbapicks").innerHTML=h;})();
 
 // ---------- college football (Top 25 games + any leans) ----------
 (function(){const A=(D.cfbGames||[]);const days=[...new Set(A.map(g=>g.day))].sort();const dd=days.includes(todayPT)?todayPT:days.find(d=>d>todayPT);
@@ -217,15 +259,6 @@ function evList(){const L=(D.nflEv||[]);if(!L.length)return "";
   const other=leanG.filter(g=>!g.home.rank&&!g.away.rank).length;
   h+=`<p class="sub" style="margin-top:8px">${other?`Overlay has leans in ${other} unranked game${other>1?"s":""} too. `:""}Leans come from a scores-only rating that tested about 50/50 against the spread, so they're tracked, not trusted. <a href="cfb.html" style="color:var(--accent)">All games ›</a></p>`;
   el.innerHTML=h;})();
-
-// ---------- Overlay's NHL prop picks (tracked) ----------
-(function(){const A=D.nhlPicks||[];const days=[...new Set(A.map(x=>x.day))].sort();const dd=days.includes(todayPT)?todayPT:days.find(d=>d>todayPT);const L=A.filter(x=>x.day===dd).sort((a,b)=>a.kickoff.localeCompare(b.kickoff)||b.chance-a.chance);
-  let h=`<h3>Overlay's NHL prop picks <span class="sub">Shots, points and assists where our projection disagrees most with DraftKings · up to 8 a day · tracked in the record</span></h3>`;
-  if(L.length)h+=`<div class="dayhead">${dd===todayPT?"Today":new Date(dd+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}</div>`;
-  h+=L.length?L.map(x=>pickRow(x,`nhl.html?open=${encodeURIComponent(x.id+"|"+x.stat)}`,`${x.team} ${x.team===x.home?"vs":"@"} ${x.opp} · ${new Date(x.kickoff).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}`,`DK ${pct(x.mkt)}`)).join("")
-    +`<p class="sub" style="margin-top:8px">Big % = Overlay's chance from his rate per 60 minutes, ice time and the matchup. DK = DraftKings' chance after the vig. New this week, so there's no record yet to judge it by.</p>`
-    :'<p class="sub">No picks yet today. They show up once DraftKings posts player lines, usually by the morning refresh.</p>';
-  $("#nhlpicks").innerHTML=h;})();
 
 // ---------- NHL + college basketball game lists (panes inside "Games today") ----------
 (function(){const G=(D.nhlGames||[]).filter(g=>g.day===todayPT);const el=$("#nhlgames");
@@ -288,7 +321,9 @@ function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved o
 renderBets();
 document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");if(d){BETS=BETS.filter(b=>String(b.id)!==d.dataset.delbet);saveBets();renderBets();toast("Deleted");}});
 
-// ---------- Overlay's own record ----------
+// ---------- Overlay's own record (its own page: record.html) ----------
+if(PAGE==="record"){$(".tgrid").remove();$(".quick").remove();$("#record").hidden=false;$("#ttitle").textContent="Track record";
+  $("#tlede").textContent="Every pick is logged before the game starts and graded after. Nothing is deleted or re-picked after the fact.";}
 (function(){const T=D.track||{};const nf=T.nfl||{},nb=T.nba||{},np=T.nbaProps||{},top=nf.top||{};const rec=s=>s&&s.n?`${s.w}-${s.l}`:"0-0";const p=s=>s&&s.n?pct(s.pct):"–";
   const tiles=(a,b,c)=>`<div class="rec">${[a,b,c].map(([k,v,col])=>`<div><span>${k}</span><b${col?` style="color:${col}"`:""}>${v}</b></div>`).join("")}</div>`;
   const tone=(s,be)=>s&&s.n>=10?(s.pct>=be?"var(--pos)":"var(--neg)"):"";
@@ -301,6 +336,14 @@ document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");
     +`<p class="sub">✓ pass · ✗ fail · … needs more picks. Passing means lines move our way on 55%+ of picks, the percentages land within 4 points of reality, and results beat break-even. A market is ready when all three pass.</p>`:"";
   const clvTxt=c=>c&&c.n?`<p class="sub" style="margin:2px 0 0" title="How the line moved between when Overlay picked it and the start. Getting better numbers than the final line is the earliest sign a system works.">Line moved <b style="color:var(--pos)">our way on ${c.toward}</b>, against us on ${c.away}, no change on ${c.same} (${c.n} graded picks).</p>`:"";
   let h=`<h3 id="record-h">Overlay's track record <span class="sub">Every pick is logged before the game starts and graded after</span></h3>`;
+  if(PAGE==="record"){h="";const evs=T.nflEv||{};  // scorecard first: one line per kind of pick, is it beating break-even?
+    const byL=Object.fromEntries(RD.map(r=>[r.label,r]));const vrow=(lab,key)=>{const r=byL[key];if(!r||!r.n)return null;const w=Math.round(r.win.value*r.n);return [lab,{w,l:r.n-w,n:r.n,pct:r.win.value},.542,"since Nov 27"];};
+    const ng=T.nflGame||{},both=(a,b)=>{const A=a||{},B=b||{};const n=(A.n||0)+(B.n||0),w=(A.w||0)+(B.w||0);return {n,w,l:(A.l||0)+(B.l||0),pct:n?w/n:0};};
+    const rows=[vrow("NBA props","NBA props"),vrow("NHL props","NHL props"),vrow("NFL props","NFL props"),["NFL game bets",both(ng.spread,ng.total),.524,"since Dec 4"],
+      ["NBA game leans",both(nb.spread,nb.total),.524,"all-time"]].filter(r=>r&&r[1].n);
+    h+=`<div class="sec">Scorecard</div><div class="scard">${rows.map(([lab,s,be,since])=>{const good=s.pct>=be;return `<div class="srow"><div><b>${lab}</b><span class="sub">${since} · needs ${pct(be)}</span></div><div class="srec">${s.w}-${s.l}</div><div class="spct ${s.n>=20?(good?"up":"down"):""}">${pct(s.pct)}</div></div>`;}).join("")}
+      ${evs.n?`<div class="srow"><div><b>NFL price edges</b><span class="sub">long shots, judged in units</span></div><div class="srec">${evs.w}-${evs.l}</div><div class="spct ${evs.units>=0?"up":"down"}">${evs.units>=0?"+":""}${evs.units}u</div></div>`:""}</div>
+      <p class="sub">Paused for now: college football spreads (7-22) and college basketball leans (below 50%). Small samples swing a lot; give each a few hundred picks before trusting it.</p>`;}
   h+=readyHtml;
   h+=`<div class="sec">NFL player props · Overlay's picks (best 3 per game)</div>`+tiles(["Record",rec(top)],["Hit rate",p(top),tone(top,.542)],["Pending",top.pending||0]);
   h+=clvTxt(top.clv);
@@ -367,10 +410,8 @@ function fold(id){const el=document.getElementById(id);if(!el||!el.firstElementC
   const body=el.innerHTML;el.classList.add("fold");el.classList.toggle("open",!!OPEN[id]);
   el.innerHTML=`<button class="fhead" aria-expanded="${!!OPEN[id]}"><span><h3>${title}</h3><span class="fsum">${summaryFor(id)}</span></span><span class="chev" aria-hidden="true">▾</span></button><div class="fbody">${sub?`<p class="fsub">${sub}</p>`:""}${body}</div>`;
   el.querySelector(".fhead").onclick=()=>{OPEN[id]=!OPEN[id];saveOpen();el.classList.toggle("open",OPEN[id]);el.querySelector(".fhead").setAttribute("aria-expanded",OPEN[id]);};}
-const FOLDS=["nflpicks","nbapicks","nhlpicks","games","record","mybets","news"];
+const FOLDS=PAGE==="today"?["games","mybets","news"]:[];
 FOLDS.forEach(fold);
 const _rb=renderBets;renderBets=function(){_rb();fold("mybets");};
-$("#openall").onclick=e=>{e.preventDefault();const all=FOLDS.every(id=>OPEN[id]);FOLDS.forEach(id=>{OPEN[id]=!all;const el=document.getElementById(id);if(el){el.classList.toggle("open",!all);el.querySelector(".fhead")?.setAttribute("aria-expanded",!all);}});saveOpen();$("#openall").textContent=all?"Open all":"Close all";};
-$("#openall").textContent=FOLDS.every(id=>OPEN[id])?"Close all":"Open all";
 if(location.hash){const id=location.hash.slice(1),el=document.getElementById(id);if(el){if(FOLDS.includes(id)&&!OPEN[id])el.querySelector(".fhead")?.click();el.scrollIntoView();}}
 </script>

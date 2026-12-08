@@ -8,7 +8,8 @@ PAGES = {"today": ("today.part", "today.json", "index.html", "Overlay"),
          "nba": ("nba.part", "nba.json", "nba.html", "Overlay NBA"),
          "cfb": ("cfb.part", "cfb.json", "cfb.html", "Overlay CFB"),
          "nhl": ("nhl.part", "nhl.json", "nhl.html", "Overlay NHL"),
-         "cbb": ("cbb.part", "cbb.json", "cbb.html", "Overlay CBB")}
+         "cbb": ("cbb.part", "cbb.json", "cbb.html", "Overlay CBB"),
+         "record": ("today.part", "today.json", "record.html", "Overlay · Track record")}
 NAV = [("today", "./", "Today"), ("nfl", "nfl.html", "NFL"), ("nba", "nba.html", "NBA"), ("nhl", "nhl.html", "NHL"),
        ("cfb", "cfb.html", "CFB"), ("cbb", "cbb.html", "CBB")]
 
@@ -57,7 +58,7 @@ def build(name, out=None):
     part, data_f, default_out, title = PAGES[name]
     data = rd(data_f).replace("</", "<\\/")
     shared = "" if name == "nfl" else "\n".join(re.findall(r"<style>.*?</style>", rd("body.part"), re.S))
-    body = re.sub(r'<nav class="sport".*?</nav>', lambda m: nav(name), rd(part), count=1, flags=re.S).replace("__DATA__", data).replace("__CALIB__", calib())
+    body = re.sub(r'<nav class="sport".*?</nav>', lambda m: nav(name), rd(part), count=1, flags=re.S).replace("__DATA__", data).replace("__CALIB__", calib()).replace("__PAGE__", name)
     body = re.sub(r"</header>", lambda m: m.group(0) + fresh(name, data_f), body, count=1)
     page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + shared + body + SW
     out = out or os.path.join(here, default_out)
