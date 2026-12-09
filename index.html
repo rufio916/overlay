@@ -441,6 +441,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .scard{display:flex;flex-direction:column}.srow{display:grid;grid-template-columns:1fr auto 64px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.srow:first-child{border-top:0}
 .srow b{display:block;font-size:15px}.srow .sub{font-size:12px}.srec{font:600 15px var(--mono)}.spct{font:700 18px var(--mono);text-align:right}.spct.up{color:var(--pos)}.spct.down{color:var(--neg)}
 .bblink .bbhint{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}
+.minpay{font-size:13px;color:var(--muted)}.minpay b{font:600 13px var(--mono);color:var(--fg)}.histlab{font-size:10.5px;color:var(--muted);margin-top:-4px}
 </style>
 <header class="top">
   <div class="topin">
@@ -552,14 +553,18 @@ function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),
     :`<ul class="bbwl">${x.why.filter(Boolean).map(w=>`<li>${w}</li>`).join("")}</ul>`;
   const row=x=>{const tier=x.tier||tierOf(x.chance,x.be);const p=x.prop;
     const pic=x.img?`<img class="hs" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">`:x.logo?logo(x.logo[0],x.logo[1],30):`<span class="bbdot"></span>`;
-    const bet=p?`<span class="pick ${p.side==="More"?"more":"less"}">${p.side}</span><b>${p.line} ${esc(SHORTSTAT[p.stat]||p.stat)}</b>`:"";
+    // team picks: PrizePicks pays a crowd-set multiplier, so show the lowest payout that's still worth it (chance x payout > 1)
+    const minPay=x.be===BE.game&&x.chance?Math.ceil(100/x.chance)/100:null;
+    const bet=p?`<span class="pick ${p.side==="More"?"more":"less"}">${p.side}</span><b>${p.line} ${esc(SHORTSTAT[p.stat]||p.stat)}</b>`
+      :minPay&&!x.result?`<span class="minpay">Worth it at <b>${minPay.toFixed(2)}x</b> or more</span>`:"";
     const right=x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:x.final?`<span class="tag">${esc(x.final)}</span>`:""}`
-      :x.tier==="Edge"?`<b class="bbpct">+${(x.ev*100).toFixed(1)}%</b><span class="tier t-Edge">Edge</span>`:`<b class="bbpct">${pct(x.chance)}${x.hist?"*":""}</b><span class="tier t-${tier}">${tier}</span>`;
+      :x.tier==="Edge"?`<b class="bbpct">+${(x.ev*100).toFixed(1)}%</b><span class="tier t-Edge">Edge</span>`:`<b class="bbpct">${pct(x.chance)}</b>${x.hist?`<span class="histlab">hit rate</span>`:""}<span class="tier t-${tier}">${tier}</span>`;
     return `<details class="bb"><summary><div class="bbpic">${pic}</div><div class="bbmain"><div class="bbtitle"><span class="bbsp">${x.sp}</span>${esc(x.title)}</div>${bet?`<div class="bbbet">${bet}</div>`:""}<div class="bbsub">${esc(x.sub)}</div></div><div class="bbr">${right}</div></summary>
       <div class="bbwhy">${whyHtml(x)}<a class="bblink" href="${x.href}">${linkTxt(x)}</a></div></details>`;};
   const wx=(D.nflPicks||[]).filter(g=>g.wx&&new Date(g.kickoff)>Date.now()&&new Date(g.kickoff)<Date.now()+36*3600e3);
   let h=`<div class="bbhead"><h3>Today's best bets</h3><button class="info" data-info="bbinfo" aria-label="How these are picked">i</button></div>
     <div class="infobox" id="bbinfo" hidden><p><b>Player props</b> are PrizePicks More/Less picks; they need about 54% to beat a 6-pick Flex. <b>Game bets</b> (spreads and totals) are at a sportsbook at -110 and need 52.4%. <b>Price edges</b> are sportsbook prices better than the fair price; they're usually long shots.</p>
+      <p><b>Team picks on PrizePicks</b> pay whatever the crowd sets, so each one shows the lowest payout that's still worth taking (our chance × payout above 1). If PrizePicks shows that multiplier or higher, it's a good price; lower, skip it. NBA game leans show their past hit rate, since the model doesn't give each game its own chance.</p>
       <p>Each % is Overlay's chance after adjusting for its own track record, so it's meant to be honest, not hopeful. Strong = well above break-even, Good = above, Lean = just above. Tap any pick for the reasons.</p></div>
     <div class="gtabs bbf">${sports.map(s=>`<button data-bbf="${s}" aria-selected="${s===BBF}">${s}${s!=="All"?`<span class="n">${live.filter(x=>x.sp===s).length}</span>`:""}</button>`).join("")}</div>`;
   if(wx.length&&(BBF==="All"||BBF==="NFL"))h+=`<details class="wxline"><summary>☂ Weather in ${wx.length} NFL game${wx.length>1?"s":""}</summary>${wx.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Passing and receiving overs in these games are marked down.</div></details>`;
