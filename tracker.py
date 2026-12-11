@@ -726,7 +726,10 @@ def run(a):
              "cbbReady": cbb.get("ready"),
              "nbaPicks": sorted([{**p, "img": imgs.get(p["id"], "")} for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24], "nbaInjuries": nba_inj_now[:10], "injuryNews": {"nfl": nfl_inj, "nba": nba_inj},
              "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL,
-             "nflGameBets": nfl_game_bets(picks, nfl, t_now)}
+             "nflGameBets": nfl_game_bets(picks, nfl, t_now),
+             # recent graded picks by key, so bets saved from the Today page grade themselves (result, actual stat, final score)
+             "graded": {k: [p["result"], p.get("actual"), p.get("final")] for k, p in picks.items()
+                        if p.get("result") and (p.get("kickoff") or "") >= iso(t_now - timedelta(days=6))}}
     json.dump(today, open(a.out, "w"), separators=(",", ":"))
     print(f"today: {len(nfl_top)} NFL picks, {len(nba_day_games)} NBA games, {len(nba_top)} NBA props; track NFL {track['nfl']['w']}-{track['nfl']['l']} "
           f"({track['nfl']['pending']} pending), NBA ATS {track['nba']['spread']['w']}-{track['nba']['spread']['l']}, totals {track['nba']['total']['w']}-{track['nba']['total']['l']}")

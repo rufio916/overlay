@@ -112,6 +112,21 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .srow b{display:block;font-size:15px}.srow .sub{font-size:12px}.srec{font:600 15px var(--mono)}.spct{font:700 18px var(--mono);text-align:right}.spct.up{color:var(--pos)}.spct.down{color:var(--neg)}
 .bblink .bbhint{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}
 .minpay{font-size:13px;color:var(--muted)}.minpay b{font:600 13px var(--mono);color:var(--fg)}.histlab{font-size:10.5px;color:var(--muted);margin-top:-4px}
+.bbwhy{position:relative}
+.addb{all:unset;cursor:pointer;float:right;margin:0 0 6px 10px;font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.addb:hover{color:var(--fg);border-color:var(--fg)}.addb.on{color:var(--pos);border-color:transparent;background:var(--pos-soft)}
+#draftbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:40}
+.dbopen{all:unset;cursor:pointer;background:var(--fg);color:var(--bg);border-radius:999px;padding:10px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap}.dbopen b{margin-left:6px}
+#dsheet{position:fixed;inset:0;z-index:50}.dsback{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.dsheet{position:absolute;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.dshead{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:6px}
+.dsgrp{border-top:1px solid var(--line);padding:10px 0}.dslab{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.dsleg{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.dsleg>span{flex:1;min-width:0}
+.dsrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.dsheet label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.dsheet input{width:72px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);font:500 14px var(--mono)}
+.dsbtns{display:flex;gap:8px;margin-top:10px}.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.res.partial{background:var(--warn-soft);color:var(--warn)}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--raised);color:var(--fg)}.btn:disabled{opacity:.5;cursor:default}
 </style>
 <header class="top">
   <div class="topin">
@@ -188,23 +203,24 @@ function bestItems(){const now=Date.now(),soon=now+36*3600e3,T=D.track||{},out=[
   const keep=iso=>{const t=new Date(iso).getTime();return dayPT(iso)===todayPT||(t>now&&t<soon);};
   for(const g of D.nflPicks||[])for(const x of g.picks||[]){if(!keep(x.kickoff||g.kickoff))continue;
     out.push({sp:"NFL",img:x.img,title:x.name,sub:`${x.pos?x.pos+" · ":""}${vsTxt(x,g.home)} · ${when(g.kickoff)}`,prop:x,chance:x.chance,be:BE.prop,ko:g.kickoff,result:x.result,actual:x.actual,
-      href:`nfl.html?open=${encodeURIComponent(norm(x.name)+"|"+x.stat)}`,
+      href:`nfl.html?open=${encodeURIComponent(norm(x.name)+"|"+x.stat)}`,k:`nfl|${D.nflWeek}|${norm(x.name)}|${x.stat}`,
       why:[`Sportsbooks' consensus chance at PrizePicks' line (fee removed): <b>${pct(x.raw)}</b>`,`Adjusted by Overlay's own track record: <b>${pct(x.chance)}</b>`,g.wx?`☂ Weather: ${esc(g.wx)}`:""]});}
   for(const [sp,A,page] of [["NBA",D.nbaPicks,"nba"],["NHL",D.nhlPicks,"nhl"]])for(const x of A||[]){if(!keep(x.kickoff))continue;
-    out.push({sp,img:x.img,title:x.name,sub:`${vsTxt(x,x.home)} · ${when(x.kickoff)}`,prop:x,chance:x.chance,be:BE.prop,ko:x.kickoff,result:x.result,actual:x.actual,href:`${page}.html?open=${encodeURIComponent(x.id+"|"+x.stat)}`,
+    out.push({sp,img:x.img,title:x.name,sub:`${vsTxt(x,x.home)} · ${when(x.kickoff)}`,prop:x,chance:x.chance,be:BE.prop,ko:x.kickoff,result:x.result,actual:x.actual,href:`${page}.html?open=${encodeURIComponent(x.id+"|"+x.stat)}`,k:`${page}|prop|${x.game}|${x.id}|${x.stat}`,
       why:[`Overlay projects <b>${x.proj}</b> ${esc(x.stat)} against a line of ${x.line}`,x.mkt!=null?`DraftKings: <b>${pct(x.mkt)}</b> ${x.side}${x.odds!=null?` (${fmtOdds(x.odds)})`:""}, fee removed`:"",x.model!=null?`Overlay's model alone: ${pct(x.model)}`:"",
         `Shown chance = 65% DraftKings + 35% model, adjusted by our track record: <b>${pct(x.chance)}</b>`]});}
   const bt=b=>b.type==="spread"?`${b.team} ${sgnL(b.line)}`:`${b.side} ${b.line}`;
   for(const g of D.nflGameBets||[]){if(!keep(g.kickoff))continue;for(const b of g.bets)
     out.push({sp:"NFL",logo:["nfl",b.type==="spread"?b.team:g.home],title:bt(b),sub:`${b.type==="spread"?"Spread":"Total"} · ${g.away} @ ${g.home} · ${when(g.kickoff)}`,chance:b.chance,be:BE.game,tier:b.conf==="Strong"?"Strong":"Lean",
-      ko:g.kickoff,result:b.result,final:b.final,href:"nfl.html?tab=pickem",game:g});}
+      ko:g.kickoff,result:b.result,final:b.final,href:"nfl.html?tab=pickem",game:g,k:`nflgame|${g.id}|${b.type}`,team:{type:b.type,side:b.side,line:b.line}});}
   for(const g of D.nbaGames||[]){if(!keep(g.start))continue;for(const l of g.leans||[]){const s=(T.nba||{})[l.type]||{};
     out.push({sp:"NBA",logo:["nba",l.type==="spread"?l.team:g.home],title:l.type==="spread"?`${l.team} ${sgnL(l.line)}`:`${l.side} ${l.line}`,sub:`${l.type==="spread"?"Spread":"Total"} · ${g.away} @ ${g.home} · ${when(g.start)}`,
-      chance:s.n?s.pct:.53,hist:true,be:BE.game,tier:"Lean",ko:g.start,result:null,href:`nba.html?game=${g.id}`,
+      chance:s.n?s.pct:.53,hist:true,be:BE.game,tier:"Lean",ko:g.start,result:null,href:`nba.html?game=${g.id}`,k:`nba|${g.id}|${l.type}`,team:{type:l.type,side:l.side,line:l.line},
       why:[g.model?`Overlay's score: ${g.home} ${g.model.ptsH}, ${g.away} ${g.model.ptsA} (total ${g.model.total})`:"",`<b>${l.by} points</b> off the line`,s.n?`NBA ${l.type} leans so far: <b>${s.w}-${s.l}</b> (${pct(s.pct)}); the % shown is that record`:""]});}}
   for(const x of D.nflEv||[]){if(!keep(x.kickoff))continue;const fairA=x.fair>=.5?-Math.round(100*x.fair/(1-x.fair)):Math.round(100*(1-x.fair)/x.fair);
     out.push({sp:"NFL",logo:["nfl",x.side.length<=3?x.side:x.home],title:`${x.side} ${x.market==="Moneyline"?"moneyline":x.market==="Spread"?sgnL(x.point):x.point} ${fmtOdds(x.price)}`,
       sub:`Price edge · ${BOOKN[x.book]||x.book} · ${x.away} @ ${x.home} · ${when(x.kickoff)}`,ev:x.ev,chance:x.fair,be:0,tier:"Edge",ko:x.kickoff,result:x.result,final:x.final,href:"nfl.html?tab=games",
+      k:`nflev|${x.game}|${x.market}|${x.side}|${x.point==null?"None":Number.isInteger(x.point)?x.point.toFixed(1):x.point}`,price:x.price,
       why:[`Fair price ${fmtOdds(fairA)} (${esc(x.src||"Pinnacle")}, fee removed) vs ${fmtOdds(x.price)} at ${BOOKN[x.book]||x.book}: a <b>${(x.ev*100).toFixed(1)}%</b> edge`,
         `Usually a long shot: you lose most of these, but the price pays enough to come out ahead over many bets`,`Edges close within hours, so check the price before betting`]});}
   return out;}
@@ -213,6 +229,44 @@ const linkTxt=x=>x.prop?`Full player breakdown ›<span class="bbhint">Matchup, 
   :x.game?`Full game analysis ›<span class="bbhint">Every factor for both teams, plus the pick'em tab</span>`
   :x.tier==="Edge"?`All lines for this game ›<span class="bbhint">Every sportsbook's price side by side</span>`
   :`Full matchup breakdown ›<span class="bbhint">Both teams, injuries, lines and every player in the game</span>`;
+// ---------- quick add: picks tapped on Today go into a draft slip, saved to My bets in one step ----------
+let BBITEMS=[],DRAFT=[];try{DRAFT=JSON.parse(localStorage.getItem("overlay-draft")||"[]");}catch(e){}
+const saveDraft=()=>{try{localStorage.setItem("overlay-draft",JSON.stringify(DRAFT));}catch(e){}};
+const inDraft=k=>DRAFT.some(d=>d.k===k);
+const PP_POWER={2:3,3:6,4:10,5:20,6:37.5},PP_FLEX={3:[3,1],4:[6,1.5],5:[10,2,.4],6:[25,2,.4]};
+function legOf(x){const p=x.prop;return {k:x.k,sp:x.sp,kind:p?"prop":"single",label:p?`${x.title} ${p.side} ${p.line} ${SHORTSTAT[p.stat]||p.stat}`:x.title.replace(/ [+-]\d+$/,"").trim(),
+  ko:x.ko,pay:p?null:x.tier==="Edge"?+dec(x.price).toFixed(2):(x.be===BE.game&&x.chance?Math.ceil(100/x.chance)/100:1.9)};}
+function draftBar(){let el=$("#draftbar");if(!el){el=document.createElement("div");el.id="draftbar";document.body.appendChild(el);}
+  if(!DRAFT.length){el.hidden=true;return;}el.hidden=false;
+  const np=DRAFT.filter(d=>d.kind==="prop").length,ns=DRAFT.length-np;
+  el.innerHTML=`<button class="dbopen" data-dbopen>${[np?`${np} prop${np>1?"s":""}`:"",ns?`${ns} single${ns>1?"s":""}`:""].filter(Boolean).join(" · ")} <b>Review &amp; save ›</b></button>`;}
+function draftSheet(){const props=DRAFT.filter(d=>d.kind==="prop"),sing=DRAFT.filter(d=>d.kind!=="prop"),n=props.length;
+  const unit=(()=>{try{return +localStorage.getItem("overlay-unit")||5;}catch(e){return 5;}})();
+  let h=`<div class="dsback" data-dsclose></div><div class="dsheet" role="dialog" aria-label="Save to My bets"><div class="dshead"><b>Save to My bets</b><button class="x" data-dsclose aria-label="Close">✕</button></div>`;
+  if(n){h+=`<div class="dsgrp"><div class="dslab">PrizePicks entry · ${n} pick${n>1?"s":""}</div>${props.map(d=>`<div class="dsleg"><span>${esc(d.label)}</span><button class="x" data-dsrm="${esc(d.k)}" aria-label="Remove">✕</button></div>`).join("")}
+    ${n<2?`<p class="sub">Add at least one more prop for a PrizePicks entry.</p>`:`<div class="dsrow"><div class="gtabs" style="margin:0"><button data-dsmode="power" aria-selected="${DSMODE==="power"}">Power</button>${n>=3?`<button data-dsmode="flex" aria-selected="${DSMODE==="flex"}">Flex</button>`:""}</div>
+      <label>Pays <input id="dsmult" type="number" step="0.05" min="1" value="${DSMODE==="flex"&&PP_FLEX[n]?PP_FLEX[n][0]:PP_POWER[n]}">x</label><label>Stake $<input id="dsstake" type="number" min="1" step="1" value="${unit}"></label></div>
+      <p class="sub" style="margin:4px 0 0">Change "Pays" if PrizePicks shows a boost${DSMODE==="flex"?" (it's the all-correct payout; partial payouts use the standard rates)":""}.</p>`}</div>`;}
+  if(sing.length)h+=`<div class="dsgrp"><div class="dslab">Single picks</div>${sing.map((d,i)=>`<div class="dsleg"><span>${esc(d.label)}</span><label>Pays <input data-dspay="${i}" type="number" step="0.01" min="1" value="${d.pay}">x</label><label>Stake $<input data-dsst="${i}" type="number" min="1" step="1" value="${unit}"></label><button class="x" data-dsrm="${esc(d.k)}" aria-label="Remove">✕</button></div>`).join("")}
+    <p class="sub" style="margin:4px 0 0">Set "Pays" to what PrizePicks or the book shows.</p></div>`;
+  h+=`<div class="dsbtns"><button class="btn primary" data-dssave ${n===1&&!sing.length?"disabled":""}>Save</button><button class="btn" data-dsclear>Clear all</button></div></div>`;
+  let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}el.innerHTML=h;el.hidden=false;}
+let DSMODE="power";
+function draftSave(){const props=DRAFT.filter(d=>d.kind==="prop"),sing=DRAFT.filter(d=>d.kind!=="prop");const now=Date.now();let L=0;
+  if(props.length>=2){BETS.push({id:now,created:new Date().toISOString(),sport:"today",kind:"pp",mode:DSMODE==="flex"&&props.length>=3?"flex":"power",
+    stake:+($("#dsstake")?.value||5),mult:+($("#dsmult")?.value||PP_POWER[props.length]),legs:props.map(d=>({k:d.k,label:d.label,sp:d.sp}))});L++;}
+  sing.forEach((d,i)=>{BETS.push({id:now+1+i,created:new Date().toISOString(),sport:"today",kind:"single",stake:+(document.querySelector(`[data-dsst="${i}"]`)?.value||5),
+    mult:+(document.querySelector(`[data-dspay="${i}"]`)?.value||d.pay),legs:[{k:d.k,label:d.label,sp:d.sp}]});L++;});
+  saveBets();DRAFT=props.length===1?props:[];saveDraft();$("#dsheet").hidden=true;renderBets();renderBest();draftBar();toast(`Saved ${L} bet${L>1?"s":""} to My bets`);}
+document.addEventListener("click",e=>{const t=e.target;
+  const a=t.closest("[data-add]");if(a){e.preventDefault();const k=a.dataset.add;if(inDraft(k))DRAFT=DRAFT.filter(d=>d.k!==k);else{const x=BBITEMS.find(i=>i.k===k);if(x)DRAFT.push(legOf(x));}
+    saveDraft();a.classList.toggle("on",inDraft(k));a.textContent=inDraft(k)?"✓ In your slip":"+ Add to my bets";draftBar();return;}
+  if(t.closest("[data-dbopen]")){draftSheet();return;}
+  if(t.closest("[data-dsclose]")){$("#dsheet").hidden=true;return;}
+  const rm=t.closest("[data-dsrm]");if(rm){DRAFT=DRAFT.filter(d=>d.k!==rm.dataset.dsrm);saveDraft();draftBar();renderBest();if(DRAFT.length)draftSheet();else $("#dsheet").hidden=true;return;}
+  const md=t.closest("[data-dsmode]");if(md){DSMODE=md.dataset.dsmode;draftSheet();return;}
+  if(t.closest("[data-dssave]")){draftSave();return;}
+  if(t.closest("[data-dsclear]")){DRAFT=[];saveDraft();$("#dsheet").hidden=true;draftBar();renderBest();}});
 let BBF="All",BBALL=false;const BBTOP=10;
 function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),done=all.filter(x=>x.result&&x.result!=="void");
   const score=x=>x.tier==="Edge"?.02+x.ev:x.chance-x.be;live.sort((a,b)=>score(b)-score(a));
@@ -230,7 +284,7 @@ function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),
     const right=x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:x.final?`<span class="tag">${esc(x.final)}</span>`:""}`
       :x.tier==="Edge"?`<b class="bbpct">+${(x.ev*100).toFixed(1)}%</b><span class="tier t-Edge">Edge</span>`:`<b class="bbpct">${pct(x.chance)}</b>${x.hist?`<span class="histlab">hit rate</span>`:""}<span class="tier t-${tier}">${tier}</span>`;
     return `<details class="bb"><summary><div class="bbpic">${pic}</div><div class="bbmain"><div class="bbtitle"><span class="bbsp">${x.sp}</span>${esc(x.title)}</div>${bet?`<div class="bbbet">${bet}</div>`:""}<div class="bbsub">${esc(x.sub)}</div></div><div class="bbr">${right}</div></summary>
-      <div class="bbwhy">${whyHtml(x)}<a class="bblink" href="${x.href}">${linkTxt(x)}</a></div></details>`;};
+      <div class="bbwhy"><button class="addb${inDraft(x.k)?" on":""}" data-add="${esc(x.k)}">${inDraft(x.k)?"✓ In your slip":"+ Add to my bets"}</button>${whyHtml(x)}<a class="bblink" href="${x.href}">${linkTxt(x)}</a></div></details>`;};
   const wx=(D.nflPicks||[]).filter(g=>g.wx&&new Date(g.kickoff)>Date.now()&&new Date(g.kickoff)<Date.now()+36*3600e3);
   let h=`<div class="bbhead"><h3>Today's best bets</h3><button class="info" data-info="bbinfo" aria-label="How these are picked">i</button></div>
     <div class="infobox" id="bbinfo" hidden><p><b>Player props</b> are PrizePicks More/Less picks; they need about 54% to beat a 6-pick Flex. <b>Game bets</b> (spreads and totals) are at a sportsbook at -110 and need 52.4%. <b>Price edges</b> are sportsbook prices better than the fair price; they're usually long shots.</p>
@@ -242,11 +296,11 @@ function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),
   h+=L.length?L.slice(0,BBALL?L.length:BBTOP).map(row).join("")+(L.length>BBTOP&&!BBALL?`<button class="bbmore" data-bbmore>Show ${L.length-BBTOP} more</button>`:""):`<p class="sub" style="padding:10px 0">${all.length?"Nothing left for today.":"No picks yet. NBA and NHL props show up after the morning refresh; NFL picks after the Thursday and Sunday morning line pulls."}</p>`;
   if(Dn.length){const w=Dn.filter(x=>x.result==="win").length,l=Dn.filter(x=>x.result==="loss").length;h+=`<details class="bbdone"><summary>Earlier today · <b>${w}-${l}</b></summary>${Dn.map(row).join("")}</details>`;}
   h+=`<p class="bbfoot"><a href="record.html">Track record ›</a><span>Updated ${ago(D.generated)}</span></p>`;
-  $("#best").innerHTML=h;}
+  $("#best").innerHTML=h;BBITEMS=all;}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bbf]");if(b){BBF=b.dataset.bbf;BBALL=false;renderBest();}
   if(e.target.closest("[data-bbmore]")){BBALL=true;renderBest();}
   const i=e.target.closest("[data-info]");if(i){const el=document.getElementById(i.dataset.info);if(el)el.hidden=!el.hidden;}});
-if(PAGE==="today")renderBest();
+if(PAGE==="today"){renderBest();setTimeout(draftBar,0);}
 
 // ---------- NBA games + leans ----------
 (function(){const G=D.nbaGames.filter(g=>g.day===todayPT||!nbaToday.length);let h=`<h3>NBA games ${nbaToday.length?"today":"next up"} <span class="sub">Win chance from DraftKings, plus Overlay's spread and total leans</span></h3>`;
@@ -311,7 +365,17 @@ function gradeLeg(l,sport,kind){
   const key=norm(l.name)+"|"+l.stat;
   if(sport==="nfl"){const fin=(R.nflGames||{})[l.game];if(!fin)return null;const e=((R.nfl||{})[key]||[]).find(x=>x[0]===l.week);if(!e)return"void";const v=e[1];l.actual=v;return v===l.line?"push":(v>l.line)===(l.side==="More")?"win":"loss";}
   const fin=(R.nbaGames||{})[String(l.game)];if(!fin)return null;const e=((R.nba||{})[key]||[]).find(x=>String(x[2])===String(l.game));if(!e)return"void";const v=e[1];l.actual=v;return v===l.line?"push":(v>l.line)===(l.side==="More")?"win":"loss";}
-function gradeBet(b){if(b.result)return;let pending=false;
+function gradeQuick(b){const G=D.graded||{};let pending=false;  // bets saved from Today's best bets: legs grade from the tracker's results
+  for(const l of b.legs){if(l.res)continue;const g=G[l.k];if(g){l.res=g[0];if(g[1]!=null)l.actual=g[1];}else pending=true;}
+  if(b.kind==="single"){const r=b.legs[0].res;if(!r)return;b.result=r==="push"||r==="void"?"void":r;b.ret=r==="win"?b.stake*b.mult:r==="loss"?0:b.stake;return;}
+  if(b.mode!=="flex"&&b.legs.some(l=>l.res==="loss")){b.result="loss";b.ret=0;return;}
+  if(pending)return;
+  const live=b.legs.filter(l=>l.res==="win"||l.res==="loss"),w=live.filter(l=>l.res==="win").length,n=live.length;
+  if(n<2){b.result="void";b.ret=b.stake;return;}
+  if(b.mode==="flex"){const T=PP_FLEX_T[n];const m=!T?0:w===n?(n===b.legs.length?b.mult:T[0]):w===n-1?T[1]:w===n-2&&T[2]?T[2]:0;b.result=m>=1?"win":m>0?"partial":"loss";b.ret=b.stake*m;return;}
+  const m=n===b.legs.length?b.mult:({2:3,3:6,4:10,5:20,6:37.5})[n];b.result="win";b.ret=b.stake*m;}
+const PP_FLEX_T={2:[3,0],3:[3,1],4:[6,1.5],5:[10,2,.4],6:[25,2,.4]};
+function gradeBet(b){if(b.result)return;if(b.kind==="pp"||b.kind==="single")return gradeQuick(b);let pending=false;
   for(const l of b.legs){if(l.res)continue;const r=gradeLeg(l,l.sport||b.sport,b.kind);if(r)l.res=r;else pending=true;}
   if(b.legs.some(l=>l.res==="loss")){b.result="loss";b.ret=0;return;}
   if(pending)return;
@@ -320,14 +384,15 @@ function gradeBet(b){if(b.result)return;let pending=false;
   else{const POWER={2:3,3:5,4:10,5:20,6:37.5};const m=live.length===b.legs.length?(b.mult||POWER[live.length]):POWER[live.length]||1;b.result="win";b.ret=b.stake*m;}}
 BETS.forEach(gradeBet);saveBets();
 function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved on this device, graded automatically</span></h3>';
-  if(!BETS.length){h+='<p class="sub">Nothing saved yet. On the NFL or NBA Slip tab, tap <b>Save to My bets</b> after you place a slip or parlay. Overlay grades it after the games.</p>';$("#mybets").innerHTML=h;return;}
+  if(!BETS.length){h+='<p class="sub">Nothing saved yet. Tap a pick in Today\'s best bets, then <b>+ Add to my bets</b>. Overlay grades it after the games.</p>';$("#mybets").innerHTML=h;return;}
   const done=BETS.filter(b=>b.result&&b.result!=="void");const w=done.filter(b=>b.result==="win").length;const staked=done.reduce((s,b)=>s+(+b.stake||0),0),ret=done.reduce((s,b)=>s+(b.ret||0),0);
   h+=`<div class="rec"><div><span>Record</span><b>${w}-${done.length-w}</b></div><div><span>Staked</span><b>$${staked.toFixed(0)}</b></div><div><span>Profit</span><b style="color:${ret-staked>=0?"var(--pos)":"var(--neg)"}">${ret-staked>=0?"+":"−"}$${Math.abs(ret-staked).toFixed(0)}</b></div></div>`;
   h+=BETS.slice().reverse().map(b=>{const st=b.result||"pending";const pay=b.kind==="parlay"?b.stake*b.legs.reduce((s,l)=>s*dec(l.odds),1):b.stake*(b.mult||1);
-    return `<div class="bet"><div class="top"><div><b>${b.sport.toUpperCase()} ${b.kind==="parlay"?`${b.legs.length}-leg parlay`:`${b.legs.length}-pick PrizePicks`}</b> <span class="sub">· $${b.stake} to win $${pay.toFixed(0)} · saved ${new Date(b.created).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>
+    const ttl=b.kind==="single"?"Single pick":b.kind==="pp"?`${b.legs.length}-pick ${b.mode==="flex"?"Flex":"Power"}`:`${b.sport.toUpperCase()} ${b.kind==="parlay"?`${b.legs.length}-leg parlay`:`${b.legs.length}-pick PrizePicks`}`;
+    return `<div class="bet"><div class="top"><div><b>${ttl}</b> <span class="sub">· $${b.stake} to win $${pay.toFixed(0)} · saved ${new Date(b.created).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>
       <div style="display:flex;gap:6px;align-items:center"><span class="res ${st}">${st}</span><button class="x" data-delbet="${b.id}" aria-label="Delete">✕</button></div></div>
-      ${b.legs.map(l=>`<div class="legline"><i class="${l.res||""}">${l.res==="win"?"✓":l.res==="loss"?"✗":l.res?"–":"·"}</i> ${esc(b.kind==="parlay"?`${l.label} (${fmtOdds(l.odds)})`:`${l.name} ${l.side} ${l.line} ${l.stat}`)}${l.actual!=null?` <span>(${l.actual})</span>`:""}</div>`).join("")}</div>`;}).join("");
-  h+='<p class="sub" style="margin-top:8px">PrizePicks payouts use the multiplier you set on the Slip tab (Power play). Flex payouts aren\'t graded. Bets live on this phone or computer only.</p>';
+      ${b.legs.map(l=>`<div class="legline"><i class="${l.res||""}">${l.res==="win"?"✓":l.res==="loss"?"✗":l.res?"–":"·"}</i> ${esc(b.kind==="pp"||b.kind==="single"?`${l.sp} · ${l.label}`:b.kind==="parlay"?`${l.label} (${fmtOdds(l.odds)})`:`${l.name} ${l.side} ${l.line} ${l.stat}`)}${l.actual!=null?` <span>(${l.actual})</span>`:""}</div>`).join("")}</div>`;}).join("");
+  h+='<p class="sub" style="margin-top:8px">Graded with the payout you saved. Bets live on this phone or computer only.</p>';
   $("#mybets").innerHTML=h;}
 renderBets();
 document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");if(d){BETS=BETS.filter(b=>String(b.id)!==d.dataset.delbet);saveBets();renderBets();toast("Deleted");}});
