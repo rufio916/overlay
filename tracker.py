@@ -727,6 +727,10 @@ def run(a):
              "nbaPicks": sorted([{**p, "img": imgs.get(p["id"], "")} for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24], "nbaInjuries": nba_inj_now[:10], "injuryNews": {"nfl": nfl_inj, "nba": nba_inj},
              "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL,
              "nflGameBets": nfl_game_bets(picks, nfl, t_now),
+             # NBA game leans as tracked (stay listed with their result after the game, unlike the live game list)
+             "nbaLeans": sorted([{**{x: p.get(x) for x in ("game", "away", "home", "type", "side", "team", "line", "by", "kickoff", "result", "final")}, "k": k}
+                                 for k, p in picks.items() if p["sport"] == "nba" and p.get("type") in ("spread", "total")
+                                 and (p.get("kickoff") or "") >= iso(t_now - timedelta(hours=30))], key=lambda x: x["kickoff"]),
              # recent graded picks by key, so bets saved from the Today page grade themselves (result, actual stat, final score)
              "graded": {k: [p["result"], p.get("actual"), p.get("final")] for k, p in picks.items()
                         if p.get("result") and (p.get("kickoff") or "") >= iso(t_now - timedelta(days=6))}}

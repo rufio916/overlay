@@ -213,10 +213,11 @@ function bestItems(){const now=Date.now(),soon=now+36*3600e3,T=D.track||{},out=[
   for(const g of D.nflGameBets||[]){if(!keep(g.kickoff))continue;for(const b of g.bets)
     out.push({sp:"NFL",logo:["nfl",b.type==="spread"?b.team:g.home],title:bt(b),sub:`${b.type==="spread"?"Spread":"Total"} · ${g.away} @ ${g.home} · ${when(g.kickoff)}`,chance:b.chance,be:BE.game,tier:b.conf==="Strong"?"Strong":"Lean",
       ko:g.kickoff,result:b.result,final:b.final,href:"nfl.html?tab=pickem",game:g,k:`nflgame|${g.id}|${b.type}`,team:{type:b.type,side:b.side,line:b.line}});}
-  for(const g of D.nbaGames||[]){if(!keep(g.start))continue;for(const l of g.leans||[]){const s=(T.nba||{})[l.type]||{};
-    out.push({sp:"NBA",logo:["nba",l.type==="spread"?l.team:g.home],title:l.type==="spread"?`${l.team} ${sgnL(l.line)}`:`${l.side} ${l.line}`,sub:`${l.type==="spread"?"Spread":"Total"} · ${g.away} @ ${g.home} · ${when(g.start)}`,
-      chance:s.n?s.pct:.53,hist:true,be:BE.game,tier:"Lean",ko:g.start,result:null,href:`nba.html?game=${g.id}`,k:`nba|${g.id}|${l.type}`,team:{type:l.type,side:l.side,line:l.line},
-      why:[g.model?`Overlay's score: ${g.home} ${g.model.ptsH}, ${g.away} ${g.model.ptsA} (total ${g.model.total})`:"",`<b>${l.by} points</b> off the line`,s.n?`NBA ${l.type} leans so far: <b>${s.w}-${s.l}</b> (${pct(s.pct)}); the % shown is that record`:""]});}}
+  const NBG=Object.fromEntries((D.nbaGames||[]).map(g=>[String(g.id),g]));
+  for(const l of D.nbaLeans||[]){if(!keep(l.kickoff))continue;const s=(T.nba||{})[l.type]||{},g=NBG[String(l.game)];
+    out.push({sp:"NBA",logo:["nba",l.type==="spread"?l.team:l.home],title:l.type==="spread"?`${l.team} ${sgnL(l.line)}`:`${l.side} ${l.line}`,sub:`${l.type==="spread"?"Spread":"Total"} · ${l.away} @ ${l.home} · ${when(l.kickoff)}`,
+      chance:s.n?s.pct:.53,hist:true,be:BE.game,tier:"Lean",ko:l.kickoff,result:l.result,final:l.final,href:`nba.html?game=${l.game}`,k:l.k,team:{type:l.type,side:l.side,line:l.line},
+      why:[g&&g.model?`Overlay's score: ${g.home} ${g.model.ptsH}, ${g.away} ${g.model.ptsA} (total ${g.model.total})`:"",`<b>${l.by} points</b> off the line`,s.n?`NBA ${l.type} leans so far: <b>${s.w}-${s.l}</b> (${pct(s.pct)}); the % shown is that record`:""]});}
   for(const x of D.nflEv||[]){if(!keep(x.kickoff))continue;const fairA=x.fair>=.5?-Math.round(100*x.fair/(1-x.fair)):Math.round(100*(1-x.fair)/x.fair);
     out.push({sp:"NFL",logo:["nfl",x.side.length<=3?x.side:x.home],title:`${x.side} ${x.market==="Moneyline"?"moneyline":x.market==="Spread"?sgnL(x.point):x.point} ${fmtOdds(x.price)}`,
       sub:`Price edge · ${BOOKN[x.book]||x.book} · ${x.away} @ ${x.home} · ${when(x.kickoff)}`,ev:x.ev,chance:x.fair,be:0,tier:"Edge",ko:x.kickoff,result:x.result,final:x.final,href:"nfl.html?tab=games",
