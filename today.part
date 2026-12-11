@@ -127,6 +127,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .dsbtns{display:flex;gap:8px;margin-top:10px}.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
 .res.partial{background:var(--warn-soft);color:var(--warn)}
 .btn{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--raised);color:var(--fg)}.btn:disabled{opacity:.5;cursor:default}
+.betedit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 4px}.betedit label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.betedit input{width:72px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);font:500 14px var(--mono)}.betedit .btn{padding:6px 12px}.edb{font-size:13px}
 </style>
 <header class="top">
   <div class="topin">
@@ -355,6 +356,7 @@ if(PAGE==="today"){renderBest();setTimeout(draftBar,0);}
   $("#news").innerHTML=h;})();
 
 // ---------- my bets (saved on this device, graded from results) ----------
+let EDITING=null;  // id of the saved bet being edited in My bets
 let BETS=[];try{BETS=JSON.parse(localStorage.getItem("overlay-bets")||"[]");}catch(e){}
 function saveBets(){try{localStorage.setItem("overlay-bets",JSON.stringify(BETS));}catch(e){}}
 const R=D.results||{};
@@ -391,11 +393,17 @@ function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved o
   h+=BETS.slice().reverse().map(b=>{const st=b.result||"pending";const pay=b.kind==="parlay"?b.stake*b.legs.reduce((s,l)=>s*dec(l.odds),1):b.stake*(b.mult||1);
     const ttl=b.kind==="single"?"Single pick":b.kind==="pp"?`${b.legs.length}-pick ${b.mode==="flex"?"Flex":"Power"}`:`${b.sport.toUpperCase()} ${b.kind==="parlay"?`${b.legs.length}-leg parlay`:`${b.legs.length}-pick PrizePicks`}`;
     return `<div class="bet"><div class="top"><div><b>${ttl}</b> <span class="sub">· $${b.stake} to win $${pay.toFixed(0)} · saved ${new Date(b.created).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>
-      <div style="display:flex;gap:6px;align-items:center"><span class="res ${st}">${st}</span><button class="x" data-delbet="${b.id}" aria-label="Delete">✕</button></div></div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="res ${st}">${st}</span><button class="x edb" data-editbet="${b.id}" aria-label="Edit">✎</button><button class="x" data-delbet="${b.id}" aria-label="Delete">✕</button></div></div>
+      ${EDITING===String(b.id)?`<div class="betedit">${b.kind==="parlay"?"":`<label>Pays <input id="eb-mult" type="number" step="0.01" min="0" value="${b.mult??""}">x</label>`}<label>Stake $<input id="eb-stake" type="number" step="1" min="0" value="${b.stake}"></label><button class="btn primary" data-savebet="${b.id}">Save</button><button class="btn" data-canceledit>Cancel</button></div>`:""}
       ${b.legs.map(l=>`<div class="legline"><i class="${l.res||""}">${l.res==="win"?"✓":l.res==="loss"?"✗":l.res?"–":"·"}</i> ${esc(b.kind==="pp"||b.kind==="single"?`${l.sp} · ${l.label}`:b.kind==="parlay"?`${l.label} (${fmtOdds(l.odds)})`:`${l.name} ${l.side} ${l.line} ${l.stat}`)}${l.actual!=null?` <span>(${l.actual})</span>`:""}</div>`).join("")}</div>`;}).join("");
   h+='<p class="sub" style="margin-top:8px">Graded with the payout you saved. Bets live on this phone or computer only.</p>';
   $("#mybets").innerHTML=h;}
 renderBets();
+// edit a saved bet's payout or stake (e.g. a boost); graded bets are re-graded with the new numbers
+document.addEventListener("click",e=>{const ed=e.target.closest("[data-editbet]");if(ed){EDITING=EDITING===ed.dataset.editbet?null:ed.dataset.editbet;renderBets();return;}
+  if(e.target.closest("[data-canceledit]")){EDITING=null;renderBets();return;}
+  const sv=e.target.closest("[data-savebet]");if(sv){const b=BETS.find(x=>String(x.id)===sv.dataset.savebet);if(b){const m=$("#eb-mult"),st=$("#eb-stake");
+    if(m&&m.value!=="")b.mult=+m.value;if(st&&st.value!=="")b.stake=+st.value;if(b.result){b.result=null;b.ret=undefined;}gradeBet(b);saveBets();}EDITING=null;renderBets();toast("Updated");return;}});
 document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");if(d){BETS=BETS.filter(b=>String(b.id)!==d.dataset.delbet);saveBets();renderBets();toast("Deleted");}});
 
 // ---------- Overlay's own record (its own page: record.html) ----------
