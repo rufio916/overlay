@@ -5,6 +5,13 @@ on:
     - cron: "17 15 * * 3"    # Wednesday ~7:17am Pacific: only spends credits in weeks with a Wednesday game (then covers Wed-Sat and Thursday skips)
     - cron: "17 15 * * 4"    # Thursday ~7:17am Pacific (GitHub often runs these hours late): lines for Thu-Sat games only (~10-40 credits)
     - cron: "17 11 * * 0"    # Sunday ~3:17am Pacific (lands before kickoff even if GitHub runs it hours late): lines for Sun/Mon with the latest injury news (~75-80 credits)
+    # backups: GitHub sometimes runs schedules hours late or skips them. Every scheduled run checks pull_due.py,
+    # so whichever of these runs first does the pull and the rest skip (never two pulls)
+    - cron: "47 12 * * 0"    # Sunday ~4:47am Pacific
+    - cron: "17 14 * * 0"    # Sunday ~6:17am Pacific
+    - cron: "47 15 * * 0"    # Sunday ~7:47am Pacific
+    - cron: "47 17 * * 4"    # Thursday ~9:47am Pacific
+    - cron: "17 20 * * 4"    # Thursday ~12:17pm Pacific
     - cron: "37 17 * * *"    # every day ~10:37am Pacific: NBA lines (posted the morning of each game) + free NFL refresh
   workflow_dispatch:           # "Run workflow" button for a manual refresh
     inputs:
@@ -33,7 +40,8 @@ jobs:
           WANT_ODDS: ${{ github.event.inputs.odds }}
         run: |
           FETCH=0
-          if [ "$EVENT" = "schedule" ] && { [ "$CRON" = "17 15 * * 3" ] || [ "$CRON" = "17 15 * * 4" ] || [ "$CRON" = "17 11 * * 0" ]; }; then FETCH=1; fi
+          # any scheduled run pulls if a pull is due (Sunday morning / Wed-Thu before kickoff) and hasn't happened yet
+          if [ "$EVENT" = "schedule" ] && python3 pull_due.py; then FETCH=1; fi
           if [ "$EVENT" = "workflow_dispatch" ] && [ "$WANT_ODDS" = "true" ]; then FETCH=1; fi
           # one-off skips to stay inside the monthly credits (UTC dates); remove dates once they pass
           for d in 2026-10-15; do if [ "$EVENT" = "schedule" ] && [ "$(date -u +%F)" = "$d" ]; then FETCH=0; echo "odds skipped for $d"; fi; done
