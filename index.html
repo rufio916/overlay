@@ -623,9 +623,11 @@ function parseShot(text){const L=text.split(/\n+/).map(s=>s.trim()).filter(Boole
       cur.teams.push({abbr:t.abbr,raw:t.raw,type:kind==="over"||kind==="under"?"total":kind==="win"?"ml":"spread",
         line:d[2]?(kind.startsWith("lose")?+d[2]:kind.startsWith("win by")?-d[2]:+d[2]):0,side:kind==="over"?"Over":kind==="under"?"Under":null});continue;}
     const names=[...s.matchAll(/\b([A-Z])\.\s?([A-Z][A-Za-z'’\-]+(?:\s(?:Jr|Sr|II|III)\.?)?)/g)];
-    if(names.length&&!/payout/i.test(s))cur.players.push(...names.map(n=>({ini:n[1],last:n[2]})));}
+    if(names.length&&!/payout/i.test(s)){cur.players.push(...names.map(n=>({ini:n[1],last:n[2]})));continue;}
+    // an opened entry shows full names ("Josh Doan"): look for any player Overlay has picks for
+    const ns=norm(s);if(ns.length>5)for(const x of BBITEMS||[])if(x.prop&&ns.includes(norm(x.title))&&!cur.players.some(q=>q.full===x.title))cur.players.push({full:x.title,ini:x.title[0],last:x.title.split(" ").slice(1).join(" ")});}
   return out.filter(e=>e.teams.length||e.players.length);}
-function matchPlayer(pl){const ln=norm(pl.last);const cand=(BBITEMS||[]).filter(x=>x.prop&&norm(x.title.split(" ").slice(1).join(" ")).startsWith(ln)&&x.title[0]===pl.ini);
+function matchPlayer(pl){if(pl.full){const c=(BBITEMS||[]).filter(x=>x.prop&&x.title===pl.full);return c.find(x=>!x.result)||c[0]||null;}const ln=norm(pl.last);const cand=(BBITEMS||[]).filter(x=>x.prop&&norm(x.title.split(" ").slice(1).join(" ")).startsWith(ln)&&x.title[0]===pl.ini);
   return cand.find(x=>!x.result)||cand[0]||null;}
 function matchTeam(t){const S=t.abbr;if(!S)return null;
   const it=(BBITEMS||[]).find(x=>x.team&&(x.team.type===t.type)&&(t.type==="total"?x.title.startsWith(t.side)&&Math.abs(x.team.line-t.line)<.01&&x.sub.includes(S):x.title.startsWith(S+" ")&&Math.abs(x.team.line-t.line)<.01));
