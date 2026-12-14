@@ -278,23 +278,27 @@ let TESS=null;
 function loadTess(){if(TESS)return TESS;TESS=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
   s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;no(new Error("Couldn't load the screenshot reader"));};document.head.appendChild(s);});return TESS;}
 function parseShot(text){const L=text.split(/\n+/).map(s=>s.trim()).filter(Boolean),out=[];let cur=null;
+  // OCR can put a pick's description a few lines away from its team, so teams and descriptions are paired in order within each entry
+  const NOT=/^(Early|Lose|Score|Pick|Power|Play|Open|Past|Board|Entries|Rewards|Packs|Next|Upcoming|Potential|Filter|Win)$/;
   for(let i=0;i<L.length;i++){const s=L[i];
-    const m=s.match(/[$S§5]?\s*([\d.,]+)\s*t[o0]\s*w[il1]n\s*[$S§]?\s*([\d.,]+)/i);if(m){cur={stake:+m[1].replace(/,/g,""),towin:+m[2].replace(/,/g,""),n:0,mode:"power",teams:[],players:[]};out.push(cur);continue;}
+    const m=s.match(/[$S§5]?\s*([\d.,]+)\s*t[o0]\s*w[il1]n\s*[$S§]?\s*([\d.,]+)/i);if(m){cur={stake:+m[1].replace(/,/g,""),towin:+m[2].replace(/,/g,""),n:0,mode:"power",teams:[],players:[],tq:[]};out.push(cur);continue;}
     if(!cur)continue;
     const p=s.match(/(\d)\s*-\s*Pick\s+(Power|Flex)/i);if(p){cur.n=+p[1];cur.mode=p[2].toLowerCase();continue;}
-    const d=s.match(/^(Lose by less than|Win by more than|Over|Under)\s+([\d.]+)/i)||s.match(/^(Win)\b/i);
-    if(d){const tl=(L[i-1]||"").match(/([A-Z]{2,4})\s+[A-Z][A-Za-z.' ]+$/);const kind=d[1].toLowerCase();
-      cur.teams.push({abbr:tl?TEAM_ALIAS[tl[1]]||tl[1]:null,raw:(L[i-1]||"").replace(/^[^A-Za-z]+/,""),
-        type:kind.startsWith("over")||kind.startsWith("under")?"total":kind==="win"?"ml":"spread",
-        line:d[2]?(kind.startsWith("lose")?+d[2]:kind.startsWith("win by")?-d[2]:+d[2]):0,side:kind.startsWith("over")?"Over":kind.startsWith("under")?"Under":null});continue;}
+    const mu=s.match(/\b([A-Z]{2,4})\s*(?:vs\.?|@)\s*([A-Z]{2,4})\b/);
+    const tn=!mu&&[...s.matchAll(/\b([A-Z]{2,4})\s+([A-Z][a-z]+)/g)].find(x=>!NOT.test(x[2]));
+    if(mu)cur.tq.push({abbr:TEAM_ALIAS[mu[1]]||mu[1],raw:`${mu[1]} vs ${mu[2]}`});else if(tn)cur.tq.push({abbr:TEAM_ALIAS[tn[1]]||tn[1],raw:`${tn[1]} ${tn[2]}`});
+    const d=s.match(/(Lose by less than|Win by more than|(?:Score\s+)?over|(?:Score\s+)?under)\s+([\d.]+)/i)||s.match(/^\W*(Win)\b(?!\s+by)/i);
+    if(d){const kind=d[1].toLowerCase().replace(/^score\s+/,"");const t=cur.tq.shift()||{abbr:null,raw:""};
+      cur.teams.push({abbr:t.abbr,raw:t.raw,type:kind==="over"||kind==="under"?"total":kind==="win"?"ml":"spread",
+        line:d[2]?(kind.startsWith("lose")?+d[2]:kind.startsWith("win by")?-d[2]:+d[2]):0,side:kind==="over"?"Over":kind==="under"?"Under":null});continue;}
     const names=[...s.matchAll(/\b([A-Z])\.\s?([A-Z][A-Za-z'’\-]+(?:\s(?:Jr|Sr|II|III)\.?)?)/g)];
     if(names.length&&!/payout/i.test(s))cur.players.push(...names.map(n=>({ini:n[1],last:n[2]})));}
   return out.filter(e=>e.teams.length||e.players.length);}
 function matchPlayer(pl){const ln=norm(pl.last);const cand=(BBITEMS||[]).filter(x=>x.prop&&norm(x.title.split(" ").slice(1).join(" ")).startsWith(ln)&&x.title[0]===pl.ini);
   return cand.find(x=>!x.result)||cand[0]||null;}
 function matchTeam(t){const S=t.abbr;if(!S)return null;
-  const it=(BBITEMS||[]).find(x=>x.team&&(x.team.type===t.type)&&(t.type==="total"?x.title.startsWith(t.side)&&Math.abs(x.team.line-t.line)<.01:x.title.startsWith(S+" ")&&Math.abs(x.team.line-t.line)<.01));
-  if(it)return {k:it.k,label:it.title,sp:it.sp};
+  const it=(BBITEMS||[]).find(x=>x.team&&(x.team.type===t.type)&&(t.type==="total"?x.title.startsWith(t.side)&&Math.abs(x.team.line-t.line)<.01&&x.sub.includes(S):x.title.startsWith(S+" ")&&Math.abs(x.team.line-t.line)<.01));
+  if(it)return {k:it.k,label:t.type==="total"?`${it.title} (${it.sub.split(" · ")[1]||S})`:it.title,sp:it.sp};
   for(const [sp,G] of [["nba",D.nbaGames||[]],["nfl",(D.nflPicks||[]).map(g=>({id:g.id,away:g.away,home:g.home}))]]){const g=G.find(g=>g.away===S||g.home===S);
     if(g)return {gsp:sp,game:String(g.id),type:t.type,side:t.type==="total"?t.side:g.home===S?"H":"A",line:t.line,
       label:t.type==="total"?`${t.side} ${t.line} (${g.away} @ ${g.home})`:t.type==="ml"?`${S} to win`:`${S} ${t.line>0?"+":""}${t.line}`,sp:sp.toUpperCase()};}
