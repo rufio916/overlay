@@ -128,6 +128,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .res.partial{background:var(--warn-soft);color:var(--warn)}
 .btn{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--raised);color:var(--fg)}.btn:disabled{opacity:.5;cursor:default}
 .betedit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 4px}.betedit label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.betedit input{width:72px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);font:500 14px var(--mono)}.betedit .btn{padding:6px 12px}.edb{font-size:13px}
+.shotrow{margin:2px 0 8px}.shotrow .addb{float:none}.shotchk{display:flex;align-items:center;gap:8px;color:var(--fg)!important;font-size:14px!important}.shotchk input{width:auto!important}.okm{color:var(--pos);font-weight:700}.nom{color:var(--warn);font-weight:700}
 </style>
 <header class="top">
   <div class="topin">
@@ -269,6 +270,57 @@ document.addEventListener("click",e=>{const t=e.target;
   const md=t.closest("[data-dsmode]");if(md){DSMODE=md.dataset.dsmode;draftSheet();return;}
   if(t.closest("[data-dssave]")){draftSave();return;}
   if(t.closest("[data-dsclear]")){DRAFT=[];saveDraft();$("#dsheet").hidden=true;draftBar();renderBest();}});
+// ---------- Add bets from a PrizePicks screenshot: read it on this device (Tesseract, free, nothing uploaded),
+// match players and teams to Overlay's picks, then confirm in a review sheet ----------
+const TEAM_ALIAS={UTA:"UTAH",GSW:"GS",NOP:"NO",SAS:"SA",NYK:"NY",WAS:"WSH",PHO:"PHX",BRK:"BKN",LAR:"LA",JAC:"JAX",WSH:"WSH"};
+let TESS=null;
+function loadTess(){if(TESS)return TESS;TESS=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;no(new Error("Couldn't load the screenshot reader"));};document.head.appendChild(s);});return TESS;}
+function parseShot(text){const L=text.split(/\n+/).map(s=>s.trim()).filter(Boolean),out=[];let cur=null;
+  for(let i=0;i<L.length;i++){const s=L[i];
+    const m=s.match(/\$\s*([\d.,]+)\s*to\s*win\s*\$\s*([\d.,]+)/i);if(m){cur={stake:+m[1].replace(/,/g,""),towin:+m[2].replace(/,/g,""),n:0,mode:"power",teams:[],players:[]};out.push(cur);continue;}
+    if(!cur)continue;
+    const p=s.match(/(\d)\s*-\s*Pick\s+(Power|Flex)/i);if(p){cur.n=+p[1];cur.mode=p[2].toLowerCase();continue;}
+    const d=s.match(/^(Lose by less than|Win by more than|Over|Under)\s+([\d.]+)/i)||s.match(/^(Win)\b/i);
+    if(d){const tl=(L[i-1]||"").match(/([A-Z]{2,4})\s+[A-Z][A-Za-z.' ]+$/);const kind=d[1].toLowerCase();
+      cur.teams.push({abbr:tl?TEAM_ALIAS[tl[1]]||tl[1]:null,raw:(L[i-1]||"").replace(/^[^A-Za-z]+/,""),
+        type:kind.startsWith("over")||kind.startsWith("under")?"total":kind==="win"?"ml":"spread",
+        line:d[2]?(kind.startsWith("lose")?+d[2]:kind.startsWith("win by")?-d[2]:+d[2]):0,side:kind.startsWith("over")?"Over":kind.startsWith("under")?"Under":null});continue;}
+    const names=[...s.matchAll(/\b([A-Z])\.\s?([A-Z][A-Za-z'’\-]+(?:\s(?:Jr|Sr|II|III)\.?)?)/g)];
+    if(names.length&&!/payout/i.test(s))cur.players.push(...names.map(n=>({ini:n[1],last:n[2]})));}
+  return out.filter(e=>e.teams.length||e.players.length);}
+function matchPlayer(pl){const ln=norm(pl.last);const cand=(BBITEMS||[]).filter(x=>x.prop&&norm(x.title.split(" ").slice(1).join(" ")).startsWith(ln)&&x.title[0]===pl.ini);
+  return cand.find(x=>!x.result)||cand[0]||null;}
+function matchTeam(t){const S=t.abbr;if(!S)return null;
+  const it=(BBITEMS||[]).find(x=>x.team&&(x.team.type===t.type)&&(t.type==="total"?x.title.startsWith(t.side)&&Math.abs(x.team.line-t.line)<.01:x.title.startsWith(S+" ")&&Math.abs(x.team.line-t.line)<.01));
+  if(it)return {k:it.k,label:it.title,sp:it.sp};
+  for(const [sp,G] of [["nba",D.nbaGames||[]],["nfl",(D.nflPicks||[]).map(g=>({id:g.id,away:g.away,home:g.home}))]]){const g=G.find(g=>g.away===S||g.home===S);
+    if(g)return {gsp:sp,game:String(g.id),type:t.type,side:t.type==="total"?t.side:g.home===S?"H":"A",line:t.line,
+      label:t.type==="total"?`${t.side} ${t.line} (${g.away} @ ${g.home})`:t.type==="ml"?`${S} to win`:`${S} ${t.line>0?"+":""}${t.line}`,sp:sp.toUpperCase()};}
+  return {label:t.raw||S,sp:""};}
+let SHOTS=[];
+async function readShots(files){toast("Reading screenshot…");let T;try{T=await loadTess();}catch(e){toast(e.message);return;}
+  const all=[];for(const f of files){try{const r=await T.recognize(f,"eng");all.push(...parseShot(r.data.text));}catch(e){}}
+  if(!all.length){toast("Couldn't find any entries in that screenshot");return;}
+  SHOTS=all.map(e=>{const legs=[...e.players.map(pl=>{const x=matchPlayer(pl);return x?{k:x.k,label:`${x.title} ${x.prop.side} ${x.prop.line} ${SHORTSTAT[x.prop.stat]||x.prop.stat}`,sp:x.sp}:{label:`${pl.ini}. ${pl.last}`,sp:""};}),...e.teams.map(matchTeam).filter(Boolean)];
+    const mult=e.stake?+(e.towin/e.stake).toFixed(2):1,n=e.n||legs.length;
+    const sig=`${e.stake}|${e.towin}|${legs.map(l=>l.label).join(",")}`;const dup=BETS.some(b=>b.sig===sig);
+    return {on:!dup,dup,sig,stake:e.stake,mult,mode:e.mode,kind:n<=1?"single":"pp",legs};});
+  shotSheet();}
+function shotSheet(){let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}
+  const n=SHOTS.filter(s=>s.on).length;
+  el.innerHTML=`<div class="dsback" data-dsclose></div><div class="dsheet" role="dialog" aria-label="Bets from your screenshot"><div class="dshead"><b>From your screenshot</b><button class="x" data-dsclose aria-label="Close">✕</button></div>
+    <p class="sub" style="margin:0 0 6px">Check these, fix anything misread, then save. ✓ = Overlay will grade it automatically.</p>
+    ${SHOTS.map((s,i)=>`<div class="dsgrp"><label class="shotchk"><input type="checkbox" data-shoton="${i}" ${s.on?"checked":""}> <b>${s.kind==="single"?"Single pick":`${s.legs.length}-pick ${s.mode==="flex"?"Flex":"Power"}`}</b>${s.dup?` <span class="sub">already saved</span>`:""}</label>
+      ${s.legs.map(l=>`<div class="dsleg"><span>${l.k||l.game?'<span class="okm">✓</span>':'<span class="nom" title="Not one of Overlay\'s picks: grade it yourself">?</span>'} ${esc(l.sp?l.sp+" · ":"")}${esc(l.label)}</span></div>`).join("")}
+      <div class="dsrow"><label>Pays <input data-shotmult="${i}" type="number" step="0.01" value="${s.mult}">x</label><label>Stake $<input data-shotstake="${i}" type="number" step="0.01" value="${s.stake}"></label></div></div>`).join("")}
+    <div class="dsbtns"><button class="btn primary" data-shotsave ${n?"":"disabled"}>Save ${n} bet${n===1?"":"s"}</button><button class="btn" data-dsclose>Cancel</button></div></div>`;el.hidden=false;}
+document.addEventListener("change",e=>{const f=e.target.closest("#shotin");if(f&&f.files.length){readShots([...f.files]);f.value="";}
+  const c=e.target.closest("[data-shoton]");if(c){SHOTS[+c.dataset.shoton].on=c.checked;shotSheet();}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-shot]")){$("#shotin").click();return;}
+  if(e.target.closest("[data-shotsave]")){let n=0;SHOTS.forEach((s,i)=>{if(!s.on)return;const m=document.querySelector(`[data-shotmult="${i}"]`),st=document.querySelector(`[data-shotstake="${i}"]`);
+      BETS.push({id:Date.now()+i,created:new Date().toISOString(),sport:"today",kind:s.kind,mode:s.mode,stake:+(st?.value||s.stake),mult:+(m?.value||s.mult),legs:s.legs,sig:s.sig});n++;});
+    BETS.forEach(gradeBet);saveBets();$("#dsheet").hidden=true;renderBets();toast(`Saved ${n} bet${n===1?"":"s"} to My bets`);}});
 let BBF="All",BBALL=false;const BBTOP=10;
 function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),done=all.filter(x=>x.result&&x.result!=="void");
   const score=x=>x.tier==="Edge"?.02+x.ev:x.chance-x.be;live.sort((a,b)=>score(b)-score(a));
@@ -369,7 +421,9 @@ function gradeLeg(l,sport,kind){
   if(sport==="nfl"){const fin=(R.nflGames||{})[l.game];if(!fin)return null;const e=((R.nfl||{})[key]||[]).find(x=>x[0]===l.week);if(!e)return"void";const v=e[1];l.actual=v;return v===l.line?"push":(v>l.line)===(l.side==="More")?"win":"loss";}
   const fin=(R.nbaGames||{})[String(l.game)];if(!fin)return null;const e=((R.nba||{})[key]||[]).find(x=>String(x[2])===String(l.game));if(!e)return"void";const v=e[1];l.actual=v;return v===l.line?"push":(v>l.line)===(l.side==="More")?"win":"loss";}
 function gradeQuick(b){const G=D.graded||{};let pending=false;  // bets saved from Today's best bets: legs grade from the tracker's results
-  for(const l of b.legs){if(l.res)continue;const g=G[l.k];if(g){l.res=g[0];if(g[1]!=null)l.actual=g[1];}else pending=true;}
+  for(const l of b.legs){if(l.res)continue;const g=l.k&&G[l.k];if(g){l.res=g[0];if(g[1]!=null)l.actual=g[1];continue;}
+    const r=l.game&&((D.results||{})[l.gsp+"Games"]||{})[l.game];  // team pick on a game Overlay didn't pick: grade from the final score
+    if(r&&r[2]!=null){const [,,as,hs]=r;const x=l.type==="total"?(as+hs-l.line)*(l.side==="Over"?1:-1):(l.side==="H"?hs-as:as-hs)+(l.type==="ml"?0:l.line);l.res=x>0?"win":x<0?"loss":"push";}else pending=true;}
   if(b.kind==="single"){const r=b.legs[0].res;if(!r)return;b.result=r==="push"||r==="void"?"void":r;b.ret=r==="win"?b.stake*b.mult:r==="loss"?0:b.stake;return;}
   if(b.mode!=="flex"&&b.legs.some(l=>l.res==="loss")){b.result="loss";b.ret=0;return;}
   if(pending)return;
@@ -386,7 +440,7 @@ function gradeBet(b){if(b.result)return;if(b.kind==="pp"||b.kind==="single")retu
   if(b.kind==="parlay"){b.result="win";b.ret=b.stake*live.reduce((s,l)=>s*dec(l.odds),1);}
   else{const POWER={2:3,3:5,4:10,5:20,6:37.5};const m=live.length===b.legs.length?(b.mult||POWER[live.length]):POWER[live.length]||1;b.result="win";b.ret=b.stake*m;}}
 BETS.forEach(gradeBet);saveBets();
-function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved on this device, graded automatically</span></h3>';
+function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved on this device, graded automatically</span></h3><div class="shotrow"><button class="addb" data-shot>📷 Add from screenshot</button><input type="file" id="shotin" accept="image/*" multiple hidden></div>';
   if(!BETS.length){h+='<p class="sub">Nothing saved yet. Tap a pick in Today\'s best bets, then <b>+ Add to my bets</b>. Overlay grades it after the games.</p>';$("#mybets").innerHTML=h;return;}
   const done=BETS.filter(b=>b.result&&b.result!=="void");const w=done.filter(b=>b.result==="win").length;const staked=done.reduce((s,b)=>s+(+b.stake||0),0),ret=done.reduce((s,b)=>s+(b.ret||0),0);
   h+=`<div class="rec"><div><span>Record</span><b>${w}-${done.length-w}</b></div><div><span>Staked</span><b>$${staked.toFixed(0)}</b></div><div><span>Profit</span><b style="color:${ret-staked>=0?"var(--pos)":"var(--neg)"}">${ret-staked>=0?"+":"−"}$${Math.abs(ret-staked).toFixed(0)}</b></div></div>`;
