@@ -458,7 +458,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .res.partial{background:var(--warn-soft);color:var(--warn)}
 .btn{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--raised);color:var(--fg)}.btn:disabled{opacity:.5;cursor:default}
 .betedit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 4px}.betedit label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.betedit input{width:72px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);font:500 14px var(--mono)}.betedit .btn{padding:6px 12px}.edb{font-size:13px}
-.shotrow{margin:2px 0 8px}.shotrow .addb{float:none}.shotchk{display:flex;align-items:center;gap:8px;color:var(--fg)!important;font-size:14px!important}.shotchk input{width:auto!important}.okm{color:var(--pos);font-weight:700}.nom{color:var(--warn);font-weight:700}
+.shotrow{margin:2px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.shotrow .addb{float:none}.shotchk{display:flex;align-items:center;gap:8px;color:var(--fg)!important;font-size:14px!important}.shotchk input{width:auto!important}.okm{color:var(--pos);font-weight:700}.nom{color:var(--warn);font-weight:700}
 </style>
 <header class="top">
   <div class="topin">
@@ -645,6 +645,14 @@ function shotSheet(){let el=$("#dsheet");if(!el){el=document.createElement("div"
       ${s.legs.map(l=>`<div class="dsleg"><span>${l.k||l.game?'<span class="okm">✓</span>':'<span class="nom" title="Not one of Overlay\'s picks: grade it yourself">?</span>'} ${esc(l.sp?l.sp+" · ":"")}${esc(l.label)}</span></div>`).join("")}
       <div class="dsrow"><label>Pays <input data-shotmult="${i}" type="number" step="0.01" value="${s.mult}">x</label><label>Stake $<input data-shotstake="${i}" type="number" step="0.01" value="${s.stake}"></label></div></div>`).join("")}
     <div class="dsbtns"><button class="btn primary" data-shotsave ${n?"":"disabled"}>Save ${n} bet${n===1?"":"s"}</button><button class="btn" data-dsclose>Cancel</button></div></div>`;el.hidden=false;}
+// paste: the button reads the clipboard (Safari shows a small "Paste" bubble to tap); Cmd/Ctrl+V works anywhere on the page
+async function pasteShot(){try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read(),files=[];
+    for(const it of items){const t=it.types.find(x=>x.startsWith("image/"));if(t)files.push(await it.getType(t));}
+    if(files.length)readShots(files);else toast("No screenshot on the clipboard. Take one, tap the preview, then Copy.");}
+  catch(e){toast("Couldn't read the clipboard here. Use From photos instead.");}}
+document.addEventListener("paste",e=>{const files=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
+  if(files.length&&PAGE==="today"){e.preventDefault();readShots(files);}});
+document.addEventListener("click",e=>{if(e.target.closest("[data-paste]"))pasteShot();});
 document.addEventListener("change",e=>{const f=e.target.closest("#shotin");if(f&&f.files.length){readShots([...f.files]);f.value="";}
   const c=e.target.closest("[data-shoton]");if(c){SHOTS[+c.dataset.shoton].on=c.checked;shotSheet();}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-shot]")){$("#shotin").click();return;}
@@ -770,7 +778,7 @@ function gradeBet(b){if(b.result)return;if(b.kind==="pp"||b.kind==="single")retu
   if(b.kind==="parlay"){b.result="win";b.ret=b.stake*live.reduce((s,l)=>s*dec(l.odds),1);}
   else{const POWER={2:3,3:5,4:10,5:20,6:37.5};const m=live.length===b.legs.length?(b.mult||POWER[live.length]):POWER[live.length]||1;b.result="win";b.ret=b.stake*m;}}
 BETS.forEach(gradeBet);saveBets();
-function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved on this device, graded automatically</span></h3><div class="shotrow"><button class="addb" data-shot>📷 Add from screenshot</button><input type="file" id="shotin" accept="image/*" multiple hidden></div>';
+function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved on this device, graded automatically</span></h3><div class="shotrow"><button class="addb" data-paste>📋 Paste screenshot</button><button class="addb" data-shot>📷 From photos</button><input type="file" id="shotin" accept="image/*" multiple hidden></div>';
   if(!BETS.length){h+='<p class="sub">Nothing saved yet. Tap a pick in Today\'s best bets, then <b>+ Add to my bets</b>. Overlay grades it after the games.</p>';$("#mybets").innerHTML=h;return;}
   const done=BETS.filter(b=>b.result&&b.result!=="void");const w=done.filter(b=>b.result==="win").length;const staked=done.reduce((s,b)=>s+(+b.stake||0),0),ret=done.reduce((s,b)=>s+(b.ret||0),0);
   h+=`<div class="rec"><div><span>Record</span><b>${w}-${done.length-w}</b></div><div><span>Staked</span><b>$${staked.toFixed(0)}</b></div><div><span>Profit</span><b style="color:${ret-staked>=0?"var(--pos)":"var(--neg)"}">${ret-staked>=0?"+":"−"}$${Math.abs(ret-staked).toFixed(0)}</b></div></div>`;
