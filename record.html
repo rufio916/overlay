@@ -619,7 +619,7 @@ function parseShot(text){const L=text.split(/\n+/).map(s=>s.trim()).filter(Boole
     if(m&&(m[3]||/refund/i.test(m[2]))){const kw=m[2].toLowerCase().replace(/\s/g,"");const st=kw.startsWith("t")?null:kw==="paid"?"win":kw==="for"?"loss":"void";
       cur={stake:+m[1].replace(/,/g,""),towin:+(m[3]||m[1]).replace(/,/g,""),n:0,mode:"power",teams:[],players:[],tq:[],lines:[],status:st,day};out.push(cur);continue;}
     if(!cur)continue;
-    if(!/payout|filter|board|entries|rewards|packs|^(past|open|loss|win)$/i.test(s)&&/[A-Za-z]{3}/.test(s))cur.lines.push(s.replace(/^[^A-Za-z0-9]+/,"").replace(/^[A-Za-z]{1,2}\s+(?=[A-Z0-9])/,"").replace(/\s+(Win|Loss)$/,""));
+    if(!/payout|filter|board|entries|rewards|packs|^(past|open|loss|win)$/i.test(s)&&/[A-Za-z]{3}/.test(s))cur.lines.push(s.replace(/^[^A-Za-z0-9]+/,"").replace(/^[A-Za-z]\s+(?=[A-Z0-9])/,"").replace(/\s+(Win|Loss)$/,""));
     const p=s.match(/(\d)\s*-\s*Pick\s+(Power|Flex)/i);if(p){cur.n=+p[1];cur.mode=p[2].toLowerCase();continue;}
     const mu=s.match(/\b([A-Z]{2,4})\s*(?:vs\.?|@)\s*([A-Z]{2,4})\b/);
     const tn=!mu&&[...s.matchAll(/\b([A-Z]{2,4})\s+([A-Z][a-z]+)/g)].find(x=>!NOT.test(x[2]));
@@ -658,7 +658,7 @@ async function readShots(files){toast("Reading screenshot… (a few seconds)");l
     if(e.status)legs.forEach(l=>{delete l.k;delete l.game;});  // already settled: no grading needed
     const mult=e.status==="win"?+(e.towin/e.stake).toFixed(2):e.stake?+(e.towin/e.stake).toFixed(2):1,n=e.n||legs.length;
     const sig=`${e.day?e.day.toISOString().slice(0,10):""}|${e.stake}|${e.towin}|${legs.map(l=>l.label).join(",")}`;const dup=BETS.some(b=>b.sig===sig);
-    return {on:!dup,dup,sig,stake:e.stake,mult,mode:e.mode,kind:n<=1?"single":"pp",legs,status:e.status,day:e.day,n};});
+    return {on:!dup,dup,sig,stake:e.stake,mult,exact:e.stake?e.towin/e.stake:mult,mode:e.mode,kind:n<=1?"single":"pp",legs,status:e.status,day:e.day,n};});
   shotSheet();}
 function shotSheet(empty){let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}
   const n=SHOTS.filter(s=>s.on).length;
@@ -683,7 +683,7 @@ document.addEventListener("change",e=>{const f=e.target.closest("#shotin");if(f&
   const c=e.target.closest("[data-shoton]");if(c){SHOTS[+c.dataset.shoton].on=c.checked;shotSheet();}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-shot]")){$("#shotin").click();return;}
   if(e.target.closest("[data-shotsave]")){let n=0;SHOTS.forEach((s,i)=>{if(!s.on)return;const m=document.querySelector(`[data-shotmult="${i}"]`),st=document.querySelector(`[data-shotstake="${i}"]`);
-      const b={id:Date.now()+i,created:(s.day||new Date()).toISOString(),sport:"today",kind:s.kind,mode:s.mode,stake:+(st?.value||s.stake),mult:+(m?.value||s.mult),legs:s.legs,sig:s.sig,n:s.n};
+      const b={id:Date.now()+i,created:(s.day||new Date()).toISOString(),sport:"today",kind:s.kind,mode:s.mode,stake:+(st?.value||s.stake),mult:!m||+m.value===s.mult?s.exact:+m.value,legs:s.legs,sig:s.sig,n:s.n};
       if(s.status){b.fixed=true;b.result=s.status;b.ret=s.status==="win"?b.stake*b.mult:s.status==="void"?b.stake:0;}  // settled on PrizePicks: keep its result
       BETS.push(b);n++;});
     BETS.forEach(gradeBet);saveBets();$("#dsheet").hidden=true;renderBets();toast(`Saved ${n} bet${n===1?"":"s"} to My bets`);}});
