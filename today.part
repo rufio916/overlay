@@ -281,9 +281,15 @@ function loadTess(){if(TESS)return TESS;TESS=new Promise((ok,no)=>{const s=docum
 function parseShot(text){const L=text.split(/\n+/).map(s=>s.trim()).filter(Boolean),out=[];let cur=null;
   // OCR can put a pick's description a few lines away from its team, so teams and descriptions are paired in order within each entry
   const NOT=/^(Early|Lose|Score|Pick|Power|Play|Open|Past|Board|Entries|Rewards|Packs|Next|Upcoming|Potential|Filter|Win)$/;
+  let day=null;  // the Past tab groups finished entries under dates like "Dec 13, 2026"
   for(let i=0;i<L.length;i++){const s=L[i];
-    const m=s.match(/[$S§5]?\s*([\d.,]+)\s*t[o0]\s*w[il1]n\s*[$S§]?\s*([\d.,]+)/i);if(m){cur={stake:+m[1].replace(/,/g,""),towin:+m[2].replace(/,/g,""),n:0,mode:"power",teams:[],players:[],tq:[]};out.push(cur);continue;}
+    const dm=s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}),?\s+(20\d\d)\b/);if(dm&&!/\$/.test(s)){day=new Date(`${dm[1]} ${dm[2]}, ${dm[3]} 12:00`);continue;}
+    // "$5 to win $21" = open; "$4.32 paid $8" = won (paid back $8); "$4.88 for $21" = lost; "refunded" = void
+    const m=s.match(/[$S§5]?\s*([\d.,]+)\s*(t[o0]\s*w[il1]n|paid|for|refunded?)\s*[$S§]?\s*([\d.,]*)/i);
+    if(m&&(m[3]||/refund/i.test(m[2]))){const kw=m[2].toLowerCase().replace(/\s/g,"");const st=kw.startsWith("t")?null:kw==="paid"?"win":kw==="for"?"loss":"void";
+      cur={stake:+m[1].replace(/,/g,""),towin:+(m[3]||m[1]).replace(/,/g,""),n:0,mode:"power",teams:[],players:[],tq:[],lines:[],status:st,day};out.push(cur);continue;}
     if(!cur)continue;
+    if(!/payout|filter|board|entries|rewards|packs|^(past|open|loss|win)$/i.test(s)&&/[A-Za-z]{3}/.test(s))cur.lines.push(s.replace(/^[^A-Za-z0-9]+/,"").replace(/^[A-Za-z]{1,2}\s+(?=[A-Z0-9])/,"").replace(/\s+(Win|Loss)$/,""));
     const p=s.match(/(\d)\s*-\s*Pick\s+(Power|Flex)/i);if(p){cur.n=+p[1];cur.mode=p[2].toLowerCase();continue;}
     const mu=s.match(/\b([A-Z]{2,4})\s*(?:vs\.?|@)\s*([A-Z]{2,4})\b/);
     const tn=!mu&&[...s.matchAll(/\b([A-Z]{2,4})\s+([A-Z][a-z]+)/g)].find(x=>!NOT.test(x[2]));
@@ -291,12 +297,12 @@ function parseShot(text){const L=text.split(/\n+/).map(s=>s.trim()).filter(Boole
     const d=s.match(/(Lose by less than|Win by more than|(?:Score\s+)?over|(?:Score\s+)?under)\s+([\d.]+)/i)||s.match(/^\W*(Win)\b(?!\s+by)/i);
     if(d){const kind=d[1].toLowerCase().replace(/^score\s+/,"");const t=cur.tq.shift()||{abbr:null,raw:""};
       cur.teams.push({abbr:t.abbr,raw:t.raw,type:kind==="over"||kind==="under"?"total":kind==="win"?"ml":"spread",
-        line:d[2]?(kind.startsWith("lose")?+d[2]:kind.startsWith("win by")?-d[2]:+d[2]):0,side:kind==="over"?"Over":kind==="under"?"Under":null});continue;}
+        line:d[2]?(kind.startsWith("lose")?1:kind.startsWith("win by")?-1:1)*(parseFloat(d[2])||0):0,side:kind==="over"?"Over":kind==="under"?"Under":null});continue;}
     const names=[...s.matchAll(/\b([A-Z])\.\s?([A-Z][A-Za-z'’\-]+(?:\s(?:Jr|Sr|II|III)\.?)?)/g)];
     if(names.length&&!/payout/i.test(s)){cur.players.push(...names.map(n=>({ini:n[1],last:n[2]})));continue;}
     // an opened entry shows full names ("Josh Doan"): look for any player Overlay has picks for
     const ns=norm(s);if(ns.length>5)for(const x of BBITEMS||[])if(x.prop&&ns.includes(norm(x.title))&&!cur.players.some(q=>q.full===x.title))cur.players.push({full:x.title,ini:x.title[0],last:x.title.split(" ").slice(1).join(" ")});}
-  return out.filter(e=>e.teams.length||e.players.length);}
+  return out.filter(e=>e.teams.length||e.players.length||e.status);}
 function matchPlayer(pl){if(pl.full){const c=(BBITEMS||[]).filter(x=>x.prop&&x.title===pl.full);return c.find(x=>!x.result)||c[0]||null;}const ln=norm(pl.last);const cand=(BBITEMS||[]).filter(x=>x.prop&&norm(x.title.split(" ").slice(1).join(" ")).startsWith(ln)&&x.title[0]===pl.ini);
   return cand.find(x=>!x.result)||cand[0]||null;}
 function matchTeam(t){const S=t.abbr;if(!S)return null;
@@ -318,9 +324,11 @@ async function readShots(files){toast("Reading screenshot… (a few seconds)");l
       if(!got.length){r=await T.recognize(f,"eng");got=parseShot(r.data.text);SHOTTXT+="\n---\n"+r.data.text;}all.push(...got);}catch(e){SHOTTXT+="\nError: "+(e&&e.message||e);}}
   if(!all.length){SHOTS=[];shotSheet(true);return;}
   SHOTS=all.map(e=>{const legs=[...e.players.map(pl=>{const x=matchPlayer(pl);return x?{k:x.k,label:`${x.title} ${x.prop.side} ${x.prop.line} ${SHORTSTAT[x.prop.stat]||x.prop.stat}`,sp:x.sp}:{label:`${pl.ini}. ${pl.last}`,sp:""};}),...e.teams.map(matchTeam).filter(Boolean)];
-    const mult=e.stake?+(e.towin/e.stake).toFixed(2):1,n=e.n||legs.length;
-    const sig=`${e.stake}|${e.towin}|${legs.map(l=>l.label).join(",")}`;const dup=BETS.some(b=>b.sig===sig);
-    return {on:!dup,dup,sig,stake:e.stake,mult,mode:e.mode,kind:n<=1?"single":"pp",legs};});
+    if(e.status&&!legs.length){const ln=e.lines.filter(x=>!/pick (power|flex)/i.test(x));legs.push({label:ln.slice(0,2).join(" · ")||`${e.n||1}-pick entry`,sp:""});}
+    if(e.status)legs.forEach(l=>{delete l.k;delete l.game;});  // already settled: no grading needed
+    const mult=e.status==="win"?+(e.towin/e.stake).toFixed(2):e.stake?+(e.towin/e.stake).toFixed(2):1,n=e.n||legs.length;
+    const sig=`${e.day?e.day.toISOString().slice(0,10):""}|${e.stake}|${e.towin}|${legs.map(l=>l.label).join(",")}`;const dup=BETS.some(b=>b.sig===sig);
+    return {on:!dup,dup,sig,stake:e.stake,mult,mode:e.mode,kind:n<=1?"single":"pp",legs,status:e.status,day:e.day,n};});
   shotSheet();}
 function shotSheet(empty){let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}
   const n=SHOTS.filter(s=>s.on).length;
@@ -329,9 +337,9 @@ function shotSheet(empty){let el=$("#dsheet");if(!el){el=document.createElement(
     <pre class="shottxt">${esc(SHOTTXT.trim()||"(no text)")}</pre></div>`;el.hidden=false;return;}
   el.innerHTML=`<div class="dsback" data-dsclose></div><div class="dsheet" role="dialog" aria-label="Bets from your screenshot"><div class="dshead"><b>From your screenshot</b><button class="x" data-dsclose aria-label="Close">✕</button></div>
     <p class="sub" style="margin:0 0 6px">Check these, fix anything misread, then save. ✓ = Overlay will grade it automatically.</p>
-    ${SHOTS.map((s,i)=>`<div class="dsgrp"><label class="shotchk"><input type="checkbox" data-shoton="${i}" ${s.on?"checked":""}> <b>${s.kind==="single"?"Single pick":`${s.legs.length}-pick ${s.mode==="flex"?"Flex":"Power"}`}</b>${s.dup?` <span class="sub">already saved</span>`:""}</label>
-      ${s.legs.map(l=>`<div class="dsleg"><span>${l.k||l.game?'<span class="okm">✓</span>':'<span class="nom" title="Not one of Overlay\'s picks: grade it yourself">?</span>'} ${esc(l.sp?l.sp+" · ":"")}${esc(l.label)}</span></div>`).join("")}
-      <div class="dsrow"><label>Pays <input data-shotmult="${i}" type="number" step="0.01" value="${s.mult}">x</label><label>Stake $<input data-shotstake="${i}" type="number" step="0.01" value="${s.stake}"></label></div></div>`).join("")}
+    ${SHOTS.map((s,i)=>`<div class="dsgrp"><label class="shotchk"><input type="checkbox" data-shoton="${i}" ${s.on?"checked":""}> <b>${s.kind==="single"?"Single pick":`${s.n||s.legs.length}-pick ${s.mode==="flex"?"Flex":"Power"}`}</b>${s.status?` <span class="res ${s.status}">${s.status}</span>`:""}${s.day?` <span class="sub">${s.day.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>`:""}${s.dup?` <span class="sub">already saved</span>`:""}</label>
+      ${s.legs.map(l=>`<div class="dsleg"><span>${s.status?'<span class="sub">·</span>':l.k||l.game?'<span class="okm">✓</span>':'<span class="nom" title="Not one of Overlay\'s picks: grade it yourself">?</span>'} ${esc(l.sp?l.sp+" · ":"")}${esc(l.label)}</span></div>`).join("")}
+      <div class="dsrow">${s.status==="loss"?"":`<label>${s.status==="win"?"Paid":"Pays"} <input data-shotmult="${i}" type="number" step="0.01" value="${s.mult}">x</label>`}<label>Stake $<input data-shotstake="${i}" type="number" step="0.01" value="${s.stake}"></label></div></div>`).join("")}
     <div class="dsbtns"><button class="btn primary" data-shotsave ${n?"":"disabled"}>Save ${n} bet${n===1?"":"s"}</button><button class="btn" data-dsclose>Cancel</button></div></div>`;el.hidden=false;}
 // paste: the button reads the clipboard (Safari shows a small "Paste" bubble to tap); Cmd/Ctrl+V works anywhere on the page
 async function pasteShot(){try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read(),files=[];
@@ -345,7 +353,9 @@ document.addEventListener("change",e=>{const f=e.target.closest("#shotin");if(f&
   const c=e.target.closest("[data-shoton]");if(c){SHOTS[+c.dataset.shoton].on=c.checked;shotSheet();}});
 document.addEventListener("click",e=>{if(e.target.closest("[data-shot]")){$("#shotin").click();return;}
   if(e.target.closest("[data-shotsave]")){let n=0;SHOTS.forEach((s,i)=>{if(!s.on)return;const m=document.querySelector(`[data-shotmult="${i}"]`),st=document.querySelector(`[data-shotstake="${i}"]`);
-      BETS.push({id:Date.now()+i,created:new Date().toISOString(),sport:"today",kind:s.kind,mode:s.mode,stake:+(st?.value||s.stake),mult:+(m?.value||s.mult),legs:s.legs,sig:s.sig});n++;});
+      const b={id:Date.now()+i,created:(s.day||new Date()).toISOString(),sport:"today",kind:s.kind,mode:s.mode,stake:+(st?.value||s.stake),mult:+(m?.value||s.mult),legs:s.legs,sig:s.sig,n:s.n};
+      if(s.status){b.fixed=true;b.result=s.status;b.ret=s.status==="win"?b.stake*b.mult:s.status==="void"?b.stake:0;}  // settled on PrizePicks: keep its result
+      BETS.push(b);n++;});
     BETS.forEach(gradeBet);saveBets();$("#dsheet").hidden=true;renderBets();toast(`Saved ${n} bet${n===1?"":"s"} to My bets`);}});
 let BBF="All",BBALL=false;const BBTOP=10;
 function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),done=all.filter(x=>x.result&&x.result!=="void");
@@ -510,11 +520,11 @@ function renderBets(){let h=`<h3 id="mybets-h">My bets <span class="sub">${SYNC.
   const dayHead=d=>{const L=BETS.filter(b=>dk(b)===d),D2=L.filter(b=>b.result&&b.result!=="void"),w2=D2.filter(b=>b.result==="win").length,pl=D2.reduce((s,b)=>s+(b.ret||0)-(+b.stake||0),0),pend=L.length-D2.length-L.filter(b=>b.result==="void").length;
     return `<div class="dayrow"><b>${new Date(d+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</b><span>${D2.length?`${w2}-${D2.length-w2} · <b style="color:${pl>=0?"var(--pos)":"var(--neg)"}">${pl>=0?"+":"−"}$${Math.abs(pl).toFixed(2)}</b>`:""}${pend?`${D2.length?" · ":""}${pend} pending`:""}</span></div>`;};
   const one=b=>{const st=b.result||"pending";const pay=b.kind==="parlay"?b.stake*b.legs.reduce((s,l)=>s*dec(l.odds),1):b.stake*(b.mult||1);
-    const ttl=b.kind==="single"?"Single pick":b.kind==="pp"?`${b.legs.length}-pick ${b.mode==="flex"?"Flex":"Power"}`:`${b.sport.toUpperCase()} ${b.kind==="parlay"?`${b.legs.length}-leg parlay`:`${b.legs.length}-pick PrizePicks`}`;
-    return `<div class="bet"><div class="top"><div><b>${ttl}</b> <span class="sub">· $${b.stake} to win $${pay.toFixed(0)} · saved ${new Date(b.created).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>
+    const ttl=b.kind==="single"?"Single pick":b.kind==="pp"?`${b.n||b.legs.length}-pick ${b.mode==="flex"?"Flex":"Power"}`:`${b.sport.toUpperCase()} ${b.kind==="parlay"?`${b.legs.length}-leg parlay`:`${b.legs.length}-pick PrizePicks`}`;
+    return `<div class="bet"><div class="top"><div><b>${ttl}</b> <span class="sub">· $${(+b.stake).toFixed(b.stake%1?2:0)} ${b.result==="win"?"paid":"to win"} $${pay.toFixed(pay%1?2:0)} · saved ${new Date(b.created).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>
       <div style="display:flex;gap:6px;align-items:center"><span class="res ${st}">${st}</span><button class="x edb" data-editbet="${b.id}" aria-label="Edit">✎</button><button class="x" data-delbet="${b.id}" aria-label="Delete">✕</button></div></div>
       ${EDITING===String(b.id)?`<div class="betedit">${b.kind==="parlay"?"":`<label>Pays <input id="eb-mult" type="number" step="0.01" min="0" value="${b.mult??""}">x</label>`}<label>Stake $<input id="eb-stake" type="number" step="1" min="0" value="${b.stake}"></label><button class="btn primary" data-savebet="${b.id}">Save</button><button class="btn" data-canceledit>Cancel</button></div>`:""}
-      ${b.legs.map(l=>`<div class="legline"><i class="${l.res||""}">${l.res==="win"?"✓":l.res==="loss"?"✗":l.res?"–":"·"}</i> ${esc(b.kind==="pp"||b.kind==="single"?`${l.sp} · ${l.label}`:b.kind==="parlay"?`${l.label} (${fmtOdds(l.odds)})`:`${l.name} ${l.side} ${l.line} ${l.stat}`)}${l.actual!=null?` <span>(${l.actual})</span>`:""}</div>`).join("")}</div>`;};
+      ${b.legs.map(l=>`<div class="legline"><i class="${l.res||""}">${l.res==="win"?"✓":l.res==="loss"?"✗":l.res?"–":"·"}</i> ${esc(b.kind==="pp"||b.kind==="single"?`${l.sp?l.sp+" · ":""}${l.label}`:b.kind==="parlay"?`${l.label} (${fmtOdds(l.odds)})`:`${l.name} ${l.side} ${l.line} ${l.stat}`)}${l.actual!=null?` <span>(${l.actual})</span>`:""}</div>`).join("")}</div>`;};
   h+=days.map(d=>dayHead(d)+BETS.filter(b=>dk(b)===d).slice().reverse().map(one).join("")).join("");
   h+=`<p class="sub" style="margin-top:8px">Graded with the payout you saved. ${SYNC.tok?"Backed up to a private file in your GitHub account.":"Saved on this device only; tap ☁ Back up to keep them safe and see them on every device."}</p>`;
   $("#mybets").innerHTML=h;}
@@ -523,7 +533,8 @@ renderBets();
 document.addEventListener("click",e=>{const ed=e.target.closest("[data-editbet]");if(ed){EDITING=EDITING===ed.dataset.editbet?null:ed.dataset.editbet;renderBets();return;}
   if(e.target.closest("[data-canceledit]")){EDITING=null;renderBets();return;}
   const sv=e.target.closest("[data-savebet]");if(sv){const b=BETS.find(x=>String(x.id)===sv.dataset.savebet);if(b){const m=$("#eb-mult"),st=$("#eb-stake");
-    if(m&&m.value!=="")b.mult=+m.value;if(st&&st.value!=="")b.stake=+st.value;b.upd=Date.now();if(b.result){b.result=null;b.ret=undefined;}gradeBet(b);saveBets();}EDITING=null;renderBets();toast("Updated");return;}});
+    if(m&&m.value!=="")b.mult=+m.value;if(st&&st.value!=="")b.stake=+st.value;b.upd=Date.now();
+    if(b.fixed)b.ret=b.result==="win"?b.stake*b.mult:b.result==="void"?b.stake:0;else{if(b.result){b.result=null;b.ret=undefined;}gradeBet(b);}saveBets();}EDITING=null;renderBets();toast("Updated");return;}});
 document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");if(d){BETS=BETS.filter(b=>String(b.id)!==d.dataset.delbet);DEL.push(d.dataset.delbet);saveBets();renderBets();toast("Deleted");}});
 
 // ---------- Overlay's own record (its own page: record.html) ----------
