@@ -459,6 +459,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .btn{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--raised);color:var(--fg)}.btn:disabled{opacity:.5;cursor:default}
 .betedit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 4px}.betedit label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.betedit input{width:72px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);font:500 14px var(--mono)}.betedit .btn{padding:6px 12px}.edb{font-size:13px}
 .shotrow{margin:2px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.shotrow .addb{float:none}.shotchk{display:flex;align-items:center;gap:8px;color:var(--fg)!important;font-size:14px!important}.shotchk input{width:auto!important}.okm{color:var(--pos);font-weight:700}.nom{color:var(--warn);font-weight:700}
+.shottxt{white-space:pre-wrap;font-size:11px;max-height:40vh;overflow:auto;background:var(--raised);padding:8px;border-radius:8px;color:var(--muted)}
 </style>
 <header class="top">
   <div class="topin">
@@ -608,7 +609,7 @@ function loadTess(){if(TESS)return TESS;TESS=new Promise((ok,no)=>{const s=docum
   s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;no(new Error("Couldn't load the screenshot reader"));};document.head.appendChild(s);});return TESS;}
 function parseShot(text){const L=text.split(/\n+/).map(s=>s.trim()).filter(Boolean),out=[];let cur=null;
   for(let i=0;i<L.length;i++){const s=L[i];
-    const m=s.match(/\$\s*([\d.,]+)\s*to\s*win\s*\$\s*([\d.,]+)/i);if(m){cur={stake:+m[1].replace(/,/g,""),towin:+m[2].replace(/,/g,""),n:0,mode:"power",teams:[],players:[]};out.push(cur);continue;}
+    const m=s.match(/[$S§5]?\s*([\d.,]+)\s*t[o0]\s*w[il1]n\s*[$S§]?\s*([\d.,]+)/i);if(m){cur={stake:+m[1].replace(/,/g,""),towin:+m[2].replace(/,/g,""),n:0,mode:"power",teams:[],players:[]};out.push(cur);continue;}
     if(!cur)continue;
     const p=s.match(/(\d)\s*-\s*Pick\s+(Power|Flex)/i);if(p){cur.n=+p[1];cur.mode=p[2].toLowerCase();continue;}
     const d=s.match(/^(Lose by less than|Win by more than|Over|Under)\s+([\d.]+)/i)||s.match(/^(Win)\b/i);
@@ -629,16 +630,26 @@ function matchTeam(t){const S=t.abbr;if(!S)return null;
       label:t.type==="total"?`${t.side} ${t.line} (${g.away} @ ${g.home})`:t.type==="ml"?`${S} to win`:`${S} ${t.line>0?"+":""}${t.line}`,sp:sp.toUpperCase()};}
   return {label:t.raw||S,sp:""};}
 let SHOTS=[];
-async function readShots(files){toast("Reading screenshot…");let T;try{T=await loadTess();}catch(e){toast(e.message);return;}
-  const all=[];for(const f of files){try{const r=await T.recognize(f,"eng");all.push(...parseShot(r.data.text));}catch(e){}}
-  if(!all.length){toast("Couldn't find any entries in that screenshot");return;}
+// dark app screenshots read much better as dark text on white, a bit larger
+function prepImage(f){return new Promise(ok=>{const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{const sc=img.width<900?2:1.3,c=document.createElement("canvas");c.width=img.width*sc;c.height=img.height*sc;const x=c.getContext("2d");x.drawImage(img,0,0,c.width,c.height);
+    const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const g=.3*a[i]+.59*a[i+1]+.11*a[i+2];const v=g>110?0:255;a[i]=a[i+1]=a[i+2]=v;}
+    x.putImageData(d,0,0);URL.revokeObjectURL(url);ok(c);};img.onerror=()=>{URL.revokeObjectURL(url);ok(f);};img.src=url;});}
+let SHOTTXT="";
+async function readShots(files){toast("Reading screenshot… (a few seconds)");let T;try{T=await loadTess();}catch(e){toast(e.message);return;}
+  const all=[];SHOTTXT="";for(const f of files){try{let r=await T.recognize(await prepImage(f),"eng");let got=parseShot(r.data.text);SHOTTXT+=r.data.text;
+      if(!got.length){r=await T.recognize(f,"eng");got=parseShot(r.data.text);SHOTTXT+="\n---\n"+r.data.text;}all.push(...got);}catch(e){SHOTTXT+="\nError: "+(e&&e.message||e);}}
+  if(!all.length){SHOTS=[];shotSheet(true);return;}
   SHOTS=all.map(e=>{const legs=[...e.players.map(pl=>{const x=matchPlayer(pl);return x?{k:x.k,label:`${x.title} ${x.prop.side} ${x.prop.line} ${SHORTSTAT[x.prop.stat]||x.prop.stat}`,sp:x.sp}:{label:`${pl.ini}. ${pl.last}`,sp:""};}),...e.teams.map(matchTeam).filter(Boolean)];
     const mult=e.stake?+(e.towin/e.stake).toFixed(2):1,n=e.n||legs.length;
     const sig=`${e.stake}|${e.towin}|${legs.map(l=>l.label).join(",")}`;const dup=BETS.some(b=>b.sig===sig);
     return {on:!dup,dup,sig,stake:e.stake,mult,mode:e.mode,kind:n<=1?"single":"pp",legs};});
   shotSheet();}
-function shotSheet(){let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}
+function shotSheet(empty){let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}
   const n=SHOTS.filter(s=>s.on).length;
+  if(empty){el.innerHTML=`<div class="dsback" data-dsclose></div><div class="dsheet"><div class="dshead"><b>Couldn't find entries</b><button class="x" data-dsclose aria-label="Close">✕</button></div>
+    <p class="sub">Use a screenshot of the PrizePicks <b>Entries</b> list, where each entry shows "$X to win $Y". Here's what it read, in case something's off:</p>
+    <pre class="shottxt">${esc(SHOTTXT.trim()||"(no text)")}</pre></div>`;el.hidden=false;return;}
   el.innerHTML=`<div class="dsback" data-dsclose></div><div class="dsheet" role="dialog" aria-label="Bets from your screenshot"><div class="dshead"><b>From your screenshot</b><button class="x" data-dsclose aria-label="Close">✕</button></div>
     <p class="sub" style="margin:0 0 6px">Check these, fix anything misread, then save. ✓ = Overlay will grade it automatically.</p>
     ${SHOTS.map((s,i)=>`<div class="dsgrp"><label class="shotchk"><input type="checkbox" data-shoton="${i}" ${s.on?"checked":""}> <b>${s.kind==="single"?"Single pick":`${s.legs.length}-pick ${s.mode==="flex"?"Flex":"Power"}`}</b>${s.dup?` <span class="sub">already saved</span>`:""}</label>
