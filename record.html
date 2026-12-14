@@ -460,6 +460,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .betedit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 4px}.betedit label{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.betedit input{width:72px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);font:500 14px var(--mono)}.betedit .btn{padding:6px 12px}.edb{font-size:13px}
 .shotrow{margin:2px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.shotrow .addb{float:none}.shotchk{display:flex;align-items:center;gap:8px;color:var(--fg)!important;font-size:14px!important}.shotchk input{width:auto!important}.okm{color:var(--pos);font-weight:700}.nom{color:var(--warn);font-weight:700}
 .shottxt{white-space:pre-wrap;font-size:11px;max-height:40vh;overflow:auto;background:var(--raised);padding:8px;border-radius:8px;color:var(--muted)}
+.dayrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--line);font-size:13.5px}.dayrow span{color:var(--muted);font-size:13px}.synco{padding-left:18px;margin:6px 0;line-height:1.55}.synco a{color:var(--accent)}
 </style>
 <header class="top">
   <div class="topin">
@@ -763,7 +764,42 @@ if(PAGE==="today"){renderBest();setTimeout(draftBar,0);}
 // ---------- my bets (saved on this device, graded from results) ----------
 let EDITING=null;  // id of the saved bet being edited in My bets
 let BETS=[];try{BETS=JSON.parse(localStorage.getItem("overlay-bets")||"[]");}catch(e){}
-function saveBets(){try{localStorage.setItem("overlay-bets",JSON.stringify(BETS));}catch(e){}}
+let DEL=[];try{DEL=JSON.parse(localStorage.getItem("overlay-bets-del")||"[]");}catch(e){}
+function saveBets(){try{localStorage.setItem("overlay-bets",JSON.stringify(BETS));localStorage.setItem("overlay-bets-del",JSON.stringify(DEL));}catch(e){}syncSoon();}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+// ---------- keep My bets in a private GitHub gist: survives cleared browsers, shows on every device ----------
+// The token (gist access only) stays on this device; the bets file is a secret gist in your own GitHub account.
+const SYNC={tok:null,gist:null,at:null,err:null,busy:false};try{SYNC.tok=localStorage.getItem("overlay-gh-token");SYNC.gist=localStorage.getItem("overlay-gist");}catch(e){}
+const GH=(path,opt={})=>fetch("https://api.github.com"+path,{...opt,cache:"no-store",headers:{Authorization:"Bearer "+SYNC.tok,Accept:"application/vnd.github+json",...(opt.body?{"Content-Type":"application/json"}:{})}})
+  .then(r=>{if(r.status===401)throw new Error("GitHub didn't accept that token");if(!r.ok)throw new Error("GitHub error "+r.status);return r.json();});
+async function syncFind(){if(SYNC.gist)return SYNC.gist;const L=await GH("/gists?per_page=100");const g=L.find(g=>g.files&&g.files["overlay-bets.json"]);
+  SYNC.gist=g?g.id:(await GH("/gists",{method:"POST",body:JSON.stringify({description:"Overlay · my bets",public:false,files:{"overlay-bets.json":{content:JSON.stringify({bets:[],del:[]})}}})})).id;
+  try{localStorage.setItem("overlay-gist",SYNC.gist);}catch(e){}return SYNC.gist;}
+function mergeBets(remote){const del=new Set([...DEL,...(remote.del||[])].map(String));const by=new Map();
+  for(const b of [...(remote.bets||[]),...BETS]){const k=String(b.id);if(del.has(k))continue;const o=by.get(k);if(!o||(b.upd||b.id)>=(o.upd||o.id))by.set(k,b);}
+  BETS=[...by.values()].sort((a,b)=>a.id-b.id);DEL=[...del];}
+async function syncNow(){if(!SYNC.tok||SYNC.busy)return;SYNC.busy=true;try{const id=await syncFind();const g=await GH("/gists/"+id);const f=g.files["overlay-bets.json"];
+    let txt=f&&f.content;if(f&&f.truncated)txt=await fetch(f.raw_url).then(r=>r.text());let remote={};try{remote=JSON.parse(txt||"{}");}catch(e){}
+    if(Array.isArray(remote))remote={bets:remote,del:[]};mergeBets(remote);BETS.forEach(gradeBet);
+    try{localStorage.setItem("overlay-bets",JSON.stringify(BETS));localStorage.setItem("overlay-bets-del",JSON.stringify(DEL));}catch(e){}
+    await GH("/gists/"+id,{method:"PATCH",body:JSON.stringify({files:{"overlay-bets.json":{content:JSON.stringify({bets:BETS,del:DEL})}}})});
+    SYNC.at=new Date();SYNC.err=null;}catch(e){SYNC.err=e.message;}SYNC.busy=false;if(PAGE==="today")renderBets();}
+let SYNCT=null;function syncSoon(){if(!SYNC.tok)return;clearTimeout(SYNCT);SYNCT=setTimeout(syncNow,1200);}
+function syncSheet(){let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}
+  el.innerHTML=`<div class="dsback" data-dsclose></div><div class="dsheet"><div class="dshead"><b>Back up My bets</b><button class="x" data-dsclose aria-label="Close">✕</button></div>
+    ${SYNC.tok?`<p class="sub">Your bets are saved to a private file in your GitHub account${SYNC.at?`, last at ${SYNC.at.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}`:""}${SYNC.err?` <b style="color:var(--neg)">(${esc(SYNC.err)})</b>`:""}. On another phone or computer, connect the same token and they'll all show up.</p>
+      <div class="dsbtns"><button class="btn primary" data-syncnow>Sync now</button><button class="btn" data-syncoff>Disconnect this device</button></div>`
+    :`<p class="sub">Saves every bet to a private file in your own GitHub account, so your history survives a cleared browser and shows up on every device. One-time setup, about a minute:</p>
+      <ol class="sub synco"><li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&description=Overlay%20my%20bets" target="_blank" rel="noopener">this GitHub page</a> (signed in as you).</li><li>Set <b>Expiration</b> to "No expiration", leave only <b>gist</b> checked, and tap <b>Generate token</b>.</li><li>Copy the token (starts with <code>ghp_</code>) and paste it here.</li></ol>
+      <input id="ghtok" type="password" placeholder="ghp_…" autocomplete="off" style="width:100%;box-sizing:border-box;margin:6px 0">
+      <p class="sub" style="font-size:12px">The token only allows gists, and it's stored on this device only, never on the site.</p>
+      <div class="dsbtns"><button class="btn primary" data-syncon>Connect</button><button class="btn" data-dsclose>Cancel</button></div>`}</div>`;el.hidden=false;}
+document.addEventListener("click",async e=>{if(e.target.closest("[data-sync]")){syncSheet();return;}
+  if(e.target.closest("[data-syncnow]")){await syncNow();syncSheet();toast(SYNC.err||"Synced");return;}
+  if(e.target.closest("[data-syncoff]")){SYNC.tok=SYNC.gist=null;try{localStorage.removeItem("overlay-gh-token");localStorage.removeItem("overlay-gist");}catch(x){}$("#dsheet").hidden=true;renderBets();toast("Disconnected (your bets stay here and in GitHub)");return;}
+  if(e.target.closest("[data-syncon]")){const t=($("#ghtok").value||"").trim();if(!t){toast("Paste the token first");return;}SYNC.tok=t;SYNC.gist=null;
+    try{localStorage.setItem("overlay-gh-token",t);}catch(x){}await syncNow();if(SYNC.err){const m=SYNC.err;SYNC.tok=null;try{localStorage.removeItem("overlay-gh-token");}catch(x){}toast(m);return;}
+    $("#dsheet").hidden=true;toast("Connected: your bets are backed up");}});
 const R=D.results||{};
 function gradeLeg(l,sport,kind){
   if(kind==="parlay"){const gm=(sport==="nba"?R.nbaGames:R.nflGames)||{};const f=gm[l.game];if(!f)return null;const [aw,hm,sa,sh]=f;
@@ -792,26 +828,31 @@ function gradeBet(b){if(b.result)return;if(b.kind==="pp"||b.kind==="single")retu
   const live=b.legs.filter(l=>l.res==="win");if(!live.length){b.result="void";b.ret=b.stake;return;}
   if(b.kind==="parlay"){b.result="win";b.ret=b.stake*live.reduce((s,l)=>s*dec(l.odds),1);}
   else{const POWER={2:3,3:5,4:10,5:20,6:37.5};const m=live.length===b.legs.length?(b.mult||POWER[live.length]):POWER[live.length]||1;b.result="win";b.ret=b.stake*m;}}
-BETS.forEach(gradeBet);saveBets();
-function renderBets(){let h='<h3 id="mybets-h">My bets <span class="sub">Saved on this device, graded automatically</span></h3><div class="shotrow"><button class="addb" data-paste>📋 Paste screenshot</button><button class="addb" data-shot>📷 From photos</button><input type="file" id="shotin" accept="image/*" multiple hidden></div>';
+BETS.forEach(gradeBet);saveBets();if(SYNC.tok&&PAGE==="today")setTimeout(syncNow,300);
+function renderBets(){let h=`<h3 id="mybets-h">My bets <span class="sub">${SYNC.tok?"Backed up to your GitHub":"Saved on this device"}, graded automatically</span></h3><div class="shotrow">`+'<button class="addb syncb" data-sync>'+(SYNC.tok?(SYNC.err?"⚠ Backup":"☁ Backed up"):"☁ Back up")+'</button>'+'<button class="addb" data-paste>📋 Paste screenshot</button><button class="addb" data-shot>📷 From photos</button><input type="file" id="shotin" accept="image/*" multiple hidden></div>';
   if(!BETS.length){h+='<p class="sub">Nothing saved yet. Tap a pick in Today\'s best bets, then <b>+ Add to my bets</b>. Overlay grades it after the games.</p>';$("#mybets").innerHTML=h;return;}
   const done=BETS.filter(b=>b.result&&b.result!=="void");const w=done.filter(b=>b.result==="win").length;const staked=done.reduce((s,b)=>s+(+b.stake||0),0),ret=done.reduce((s,b)=>s+(b.ret||0),0);
   h+=`<div class="rec"><div><span>Record</span><b>${w}-${done.length-w}</b></div><div><span>Staked</span><b>$${staked.toFixed(0)}</b></div><div><span>Profit</span><b style="color:${ret-staked>=0?"var(--pos)":"var(--neg)"}">${ret-staked>=0?"+":"−"}$${Math.abs(ret-staked).toFixed(0)}</b></div></div>`;
-  h+=BETS.slice().reverse().map(b=>{const st=b.result||"pending";const pay=b.kind==="parlay"?b.stake*b.legs.reduce((s,l)=>s*dec(l.odds),1):b.stake*(b.mult||1);
+  // grouped by day, newest first, each with its record and profit
+  const dk=b=>new Date(b.created).toLocaleDateString("en-CA"),days=[...new Set(BETS.map(dk))].sort().reverse();
+  const dayHead=d=>{const L=BETS.filter(b=>dk(b)===d),D2=L.filter(b=>b.result&&b.result!=="void"),w2=D2.filter(b=>b.result==="win").length,pl=D2.reduce((s,b)=>s+(b.ret||0)-(+b.stake||0),0),pend=L.length-D2.length-L.filter(b=>b.result==="void").length;
+    return `<div class="dayrow"><b>${new Date(d+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</b><span>${D2.length?`${w2}-${D2.length-w2} · <b style="color:${pl>=0?"var(--pos)":"var(--neg)"}">${pl>=0?"+":"−"}$${Math.abs(pl).toFixed(2)}</b>`:""}${pend?`${D2.length?" · ":""}${pend} pending`:""}</span></div>`;};
+  const one=b=>{const st=b.result||"pending";const pay=b.kind==="parlay"?b.stake*b.legs.reduce((s,l)=>s*dec(l.odds),1):b.stake*(b.mult||1);
     const ttl=b.kind==="single"?"Single pick":b.kind==="pp"?`${b.legs.length}-pick ${b.mode==="flex"?"Flex":"Power"}`:`${b.sport.toUpperCase()} ${b.kind==="parlay"?`${b.legs.length}-leg parlay`:`${b.legs.length}-pick PrizePicks`}`;
     return `<div class="bet"><div class="top"><div><b>${ttl}</b> <span class="sub">· $${b.stake} to win $${pay.toFixed(0)} · saved ${new Date(b.created).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>
       <div style="display:flex;gap:6px;align-items:center"><span class="res ${st}">${st}</span><button class="x edb" data-editbet="${b.id}" aria-label="Edit">✎</button><button class="x" data-delbet="${b.id}" aria-label="Delete">✕</button></div></div>
       ${EDITING===String(b.id)?`<div class="betedit">${b.kind==="parlay"?"":`<label>Pays <input id="eb-mult" type="number" step="0.01" min="0" value="${b.mult??""}">x</label>`}<label>Stake $<input id="eb-stake" type="number" step="1" min="0" value="${b.stake}"></label><button class="btn primary" data-savebet="${b.id}">Save</button><button class="btn" data-canceledit>Cancel</button></div>`:""}
-      ${b.legs.map(l=>`<div class="legline"><i class="${l.res||""}">${l.res==="win"?"✓":l.res==="loss"?"✗":l.res?"–":"·"}</i> ${esc(b.kind==="pp"||b.kind==="single"?`${l.sp} · ${l.label}`:b.kind==="parlay"?`${l.label} (${fmtOdds(l.odds)})`:`${l.name} ${l.side} ${l.line} ${l.stat}`)}${l.actual!=null?` <span>(${l.actual})</span>`:""}</div>`).join("")}</div>`;}).join("");
-  h+='<p class="sub" style="margin-top:8px">Graded with the payout you saved. Bets live on this phone or computer only.</p>';
+      ${b.legs.map(l=>`<div class="legline"><i class="${l.res||""}">${l.res==="win"?"✓":l.res==="loss"?"✗":l.res?"–":"·"}</i> ${esc(b.kind==="pp"||b.kind==="single"?`${l.sp} · ${l.label}`:b.kind==="parlay"?`${l.label} (${fmtOdds(l.odds)})`:`${l.name} ${l.side} ${l.line} ${l.stat}`)}${l.actual!=null?` <span>(${l.actual})</span>`:""}</div>`).join("")}</div>`;};
+  h+=days.map(d=>dayHead(d)+BETS.filter(b=>dk(b)===d).slice().reverse().map(one).join("")).join("");
+  h+=`<p class="sub" style="margin-top:8px">Graded with the payout you saved. ${SYNC.tok?"Backed up to a private file in your GitHub account.":"Saved on this device only; tap ☁ Back up to keep them safe and see them on every device."}</p>`;
   $("#mybets").innerHTML=h;}
 renderBets();
 // edit a saved bet's payout or stake (e.g. a boost); graded bets are re-graded with the new numbers
 document.addEventListener("click",e=>{const ed=e.target.closest("[data-editbet]");if(ed){EDITING=EDITING===ed.dataset.editbet?null:ed.dataset.editbet;renderBets();return;}
   if(e.target.closest("[data-canceledit]")){EDITING=null;renderBets();return;}
   const sv=e.target.closest("[data-savebet]");if(sv){const b=BETS.find(x=>String(x.id)===sv.dataset.savebet);if(b){const m=$("#eb-mult"),st=$("#eb-stake");
-    if(m&&m.value!=="")b.mult=+m.value;if(st&&st.value!=="")b.stake=+st.value;if(b.result){b.result=null;b.ret=undefined;}gradeBet(b);saveBets();}EDITING=null;renderBets();toast("Updated");return;}});
-document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");if(d){BETS=BETS.filter(b=>String(b.id)!==d.dataset.delbet);saveBets();renderBets();toast("Deleted");}});
+    if(m&&m.value!=="")b.mult=+m.value;if(st&&st.value!=="")b.stake=+st.value;b.upd=Date.now();if(b.result){b.result=null;b.ret=undefined;}gradeBet(b);saveBets();}EDITING=null;renderBets();toast("Updated");return;}});
+document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");if(d){BETS=BETS.filter(b=>String(b.id)!==d.dataset.delbet);DEL.push(d.dataset.delbet);saveBets();renderBets();toast("Deleted");}});
 
 // ---------- Overlay's own record (its own page: record.html) ----------
 if(PAGE==="record"){$(".tgrid").remove();$(".quick").remove();$("#record").hidden=false;$("#ttitle").textContent="Track record";
