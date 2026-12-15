@@ -131,6 +131,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .shotrow{margin:2px 0 8px;display:flex;gap:8px;flex-wrap:wrap}.shotrow .addb{float:none}.shotchk{display:flex;align-items:center;gap:8px;color:var(--fg)!important;font-size:14px!important}.shotchk input{width:auto!important}.okm{color:var(--pos);font-weight:700}.nom{color:var(--warn);font-weight:700}
 .shottxt{white-space:pre-wrap;font-size:11px;max-height:40vh;overflow:auto;background:var(--raised);padding:8px;border-radius:8px;color:var(--muted)}
 .dayrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--line);font-size:13.5px}.dayrow span{color:var(--muted);font-size:13px}.synco{padding-left:18px;margin:6px 0;line-height:1.55}.synco a{color:var(--accent)}
+.evbox{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--raised);font-size:13px;color:var(--muted)}.evbox b{color:var(--fg)}.evbox.up{background:var(--pos-soft)}.evbox.up>b:first-child{color:var(--pos)}.evbox.down{background:var(--neg-soft)}.evbox.down>b:first-child{color:var(--neg)}
 </style>
 <header class="top">
   <div class="topin">
@@ -239,7 +240,7 @@ let BBITEMS=[],DRAFT=[];try{DRAFT=JSON.parse(localStorage.getItem("overlay-draft
 const saveDraft=()=>{try{localStorage.setItem("overlay-draft",JSON.stringify(DRAFT));}catch(e){}};
 const inDraft=k=>DRAFT.some(d=>d.k===k);
 const PP_POWER={2:3,3:6,4:10,5:20,6:37.5},PP_FLEX={3:[3,1],4:[6,1.5],5:[10,2,.4],6:[25,2,.4]};
-function legOf(x){const p=x.prop;return {k:x.k,sp:x.sp,kind:p?"prop":"single",label:p?`${x.title} ${p.side} ${p.line} ${SHORTSTAT[p.stat]||p.stat}`:x.title.replace(/ [+-]\d+$/,"").trim(),
+function legOf(x){const p=x.prop;return {k:x.k,sp:x.sp,ch:x.chance,kind:p?"prop":"single",label:p?`${x.title} ${p.side} ${p.line} ${SHORTSTAT[p.stat]||p.stat}`:x.title.replace(/ [+-]\d+$/,"").trim(),
   ko:x.ko,pay:p?null:x.tier==="Edge"?+dec(x.price).toFixed(2):(x.be===BE.game&&x.chance?Math.ceil(100/x.chance)/100:1.9)};}
 function draftBar(){let el=$("#draftbar");if(!el){el=document.createElement("div");el.id="draftbar";document.body.appendChild(el);}
   if(!DRAFT.length){el.hidden=true;return;}el.hidden=false;
@@ -251,11 +252,20 @@ function draftSheet(){const props=DRAFT.filter(d=>d.kind==="prop"),sing=DRAFT.fi
   if(n){h+=`<div class="dsgrp"><div class="dslab">PrizePicks entry · ${n} pick${n>1?"s":""}</div>${props.map(d=>`<div class="dsleg"><span>${esc(d.label)}</span><button class="x" data-dsrm="${esc(d.k)}" aria-label="Remove">✕</button></div>`).join("")}
     ${n<2?`<p class="sub">Add at least one more prop for a PrizePicks entry.</p>`:`<div class="dsrow"><div class="gtabs" style="margin:0"><button data-dsmode="power" aria-selected="${DSMODE==="power"}">Power</button>${n>=3?`<button data-dsmode="flex" aria-selected="${DSMODE==="flex"}">Flex</button>`:""}</div>
       <label>Pays <input id="dsmult" type="number" step="0.05" min="1" value="${DSMODE==="flex"&&PP_FLEX[n]?PP_FLEX[n][0]:PP_POWER[n]}">x</label><label>Stake $<input id="dsstake" type="number" min="1" step="1" value="${unit}"></label></div>
-      <p class="sub" style="margin:4px 0 0">Change "Pays" if PrizePicks shows a boost${DSMODE==="flex"?" (it's the all-correct payout; partial payouts use the standard rates)":""}.</p>`}</div>`;}
+      <p class="sub" style="margin:4px 0 0">Set "Pays" to what PrizePicks shows (goblins pay less, demons and boosts more)${DSMODE==="flex"?"; it's the all-correct payout":""}.</p><div id="dsev"></div>`}</div>`;}
   if(sing.length)h+=`<div class="dsgrp"><div class="dslab">Single picks</div>${sing.map((d,i)=>`<div class="dsleg"><span>${esc(d.label)}</span><label>Pays <input data-dspay="${i}" type="number" step="0.01" min="1" value="${d.pay}">x</label><label>Stake $<input data-dsst="${i}" type="number" min="1" step="1" value="${unit}"></label><button class="x" data-dsrm="${esc(d.k)}" aria-label="Remove">✕</button></div>`).join("")}
     <p class="sub" style="margin:4px 0 0">Set "Pays" to what PrizePicks or the book shows.</p></div>`;
   h+=`<div class="dsbtns"><button class="btn primary" data-dssave ${n===1&&!sing.length?"disabled":""}>Save</button><button class="btn" data-dsclear>Clear all</button></div></div>`;
-  let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}el.innerHTML=h;el.hidden=false;}
+  let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}el.innerHTML=h;el.hidden=false;dsEV();}
+// is this entry worth it at the payout PrizePicks shows? (goblin lines pay less, so they need higher hit chances)
+function dsEV(){const el=$("#dsev"),mi=$("#dsmult");if(!el||!mi)return;const props=DRAFT.filter(d=>d.kind==="prop"),ps=props.map(d=>d.ch).filter(c=>c>0),n=ps.length;if(n<2||n!==props.length){el.innerHTML="";return;}
+  const m=+mi.value||0;let ev=0,need;
+  if(DSMODE==="flex"&&PP_FLEX[n]){const T=PP_FLEX[n],sc=m/T[0];const dist=[1];for(const p of ps){const nx=Array(dist.length+1).fill(0);dist.forEach((v,k)=>{nx[k]+=v*(1-p);nx[k+1]+=v*p;});dist.splice(0,dist.length,...nx);}
+    ev=dist[n]*m+(dist[n-1]||0)*T[1]+(T[2]?(dist[n-2]||0)*T[2]:0);need=null;}
+  else{ev=ps.reduce((a,p)=>a*p,1)*m;need=Math.pow(1/m,1/n);}
+  const avg=ps.reduce((a,p)=>a+p,0)/n,good=ev>=1.02,ok=ev>=1;
+  el.innerHTML=`<div class="evbox ${good?"up":ok?"":"down"}"><b>${good?"Worth it":ok?"About break-even":"Not worth it at this payout"}</b> · returns about <b>$${ev.toFixed(2)} per $1</b>${need?` · each pick needs ${Math.round(need*100)}%, yours average ${Math.round(avg*100)}%`:""}</div>`;}
+document.addEventListener("input",e=>{if(e.target.id==="dsmult")dsEV();});
 let DSMODE="power";
 function draftSave(){const props=DRAFT.filter(d=>d.kind==="prop"),sing=DRAFT.filter(d=>d.kind!=="prop");const now=Date.now();let L=0;
   if(props.length>=2){BETS.push({id:now,created:new Date().toISOString(),sport:"today",kind:"pp",mode:DSMODE==="flex"&&props.length>=3?"flex":"power",
