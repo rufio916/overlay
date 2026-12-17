@@ -30,7 +30,22 @@ NBA_PROPS_PER_DAY = 8      # Overlay's daily NBA prop picks (biggest matchup boo
 NBA_PROP_MIN_CHANCE = .55  # Overlay must give the side at least 55%
 NBA_PROP_MIN_EDGE = .05    # ...and at least 5 points more than DraftKings does
 NBA_PROP_MAX_EDGE = .20    # a bigger gap usually means the book knows something we don't (minutes, injuries), so skip it
-NBA_COL = {"Points": "points", "Rebounds": "rebounds", "Assists": "assists", "3-Pointers": "three_point_field_goals_made", "Pts+Reb+Ast": "pra"}
+NBA_COL = {"Points": "points", "Rebounds": "rebounds", "Assists": "assists", "3-Pointers": "three_point_field_goals_made", "Pts+Reb+Ast": "pra",
+           "Pts+Reb": "pr", "Pts+Ast": "pa", "Reb+Ast": "ra", "FG Made": "field_goals_made", "Steals": "steals", "Blocks": "blocks", "Blks+Stls": "sb", "Turnovers": "turnovers"}
+NBA_K = {"Points": .3, "Rebounds": .35, "Assists": .4, "3-Pointers": .6, "Pts+Reb+Ast": .25, "Pts+Reb": .27, "Pts+Ast": .28, "Reb+Ast": .32,
+         "FG Made": .35, "Steals": .8, "Blocks": .8, "Blks+Stls": .6, "Turnovers": .55}
+NBA_MIN = {"Points": 8, "Rebounds": 3, "Assists": 2, "3-Pointers": .9, "Pts+Reb+Ast": 14, "Pts+Reb": 10, "Pts+Ast": 10, "Reb+Ast": 5,
+           "FG Made": 3, "Steals": .6, "Blocks": .5, "Blks+Stls": 1, "Turnovers": 1}
+# new stats are picked and graded on their own ("trial") until they've earned a spot: they stay off Today's best bets and out of the NBA props record
+NBA_TRIAL = {"Pts+Reb", "Pts+Ast", "Reb+Ast", "FG Made", "Steals", "Blocks", "Blks+Stls", "Turnovers"}
+NBA_TRIAL_PER_DAY = 8
+
+
+def nba_cols(df):
+    z = lambda c: df[c].fillna(0) if c in df else 0
+    df["pra"] = z("points") + z("rebounds") + z("assists"); df["pr"] = z("points") + z("rebounds"); df["pa"] = z("points") + z("assists")
+    df["ra"] = z("rebounds") + z("assists"); df["sb"] = z("steals") + z("blocks")
+    return df
 NFLV = "https://github.com/nflverse/nflverse-data/releases/download"
 SDV = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
 
@@ -87,7 +102,7 @@ def fit_calib(picks):
     for sp in ("nfl", "nba", "nhl"):
         rows = []
         for p in picks.values():
-            if p["sport"] != sp or "stat" not in p or p.get("result") not in ("win", "loss"): continue
+            if p["sport"] != sp or "stat" not in p or p.get("trial") or p.get("result") not in ("win", "loss"): continue
             c = min(max(p.get("raw", p["chance"]), .01), .99)
             rows.append(([1.0, math.log(c / (1 - c)), 1.0 if p["side"] == "More" else 0.0], 1.0 if p["result"] == "win" else 0.0, 1.0 if p.get("v") == MODEL_V else .5))
         th, P, lam = [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [20.0, 60.0, 20.0]
@@ -191,7 +206,7 @@ def yday_summary(picks, t_now):
         except Exception: return ""
     out = {"date": d, "props": [0, 0], "games": [0, 0]}
     for p in picks.values():
-        if p.get("result") not in ("win", "loss") or day(p) != d or p["sport"] in ("cfb", "cbb", "nflev"): continue
+        if p.get("result") not in ("win", "loss") or day(p) != d or p["sport"] in ("cfb", "cbb", "nflev") or p.get("trial"): continue
         k = "props" if "stat" in p else "games"
         out[k][0 if p["result"] == "win" else 1] += 1
     return out
@@ -253,7 +268,7 @@ def nba_leans(g, nba):
 
 def nba_rank(nba):
     """NBA props ranked by how much the matchup and pace lift the projection above his usual."""
-    MIN = {"Points": 8, "Rebounds": 3, "Assists": 2, "3-Pointers": .9, "Pts+Reb+Ast": 14}
+    MIN = NBA_MIN
     nba_props = []
     for p in nba.get("players", []):
         if p.get("status") in ("Out", "Doubtful"): continue
@@ -261,7 +276,7 @@ def nba_rank(nba):
             base = pr.get("base") or pr.get("avg") or pr.get("prior")
             if not base or base < MIN.get(pr["stat"], 0): continue
             d = (nba.get("dvp", {}).get(p["opp"], {}) or {}).get(f"{p['pos']}|{pr['stat']}")
-            k = {"Points": .3, "Rebounds": .35, "Assists": .4, "3-Pointers": .6, "Pts+Reb+Ast": .25}[pr["stat"]]
+            k = NBA_K.get(pr["stat"], .35)
             sd = max(math.sqrt(.5 * pr["sd"] ** 2 + .5 * (k * max(pr["proj"], 1)) ** 2), 1)
             nba_props.append({"name": p["name"], "team": p["team"], "opp": p["opp"], "home": p["home"], "pos": p["pos"], "stat": pr["stat"], "proj": pr["proj"], "base": base,
                               "lift": round((pr["proj"] - base) / sd, 3), "rank": d["rank"] if d else None, "game": p["game"], "img": p.get("img", ""), "id": p["id"]})
@@ -327,13 +342,13 @@ def ready_row(label, L, breakeven):
 def nba_picks(nba):
     """Overlay's NBA prop picks: where its projection disagrees most with the DraftKings line.
     chance = Overlay's estimate for the side it picks; mkt = DraftKings' no-vig chance for that side."""
-    K = {"Points": .3, "Rebounds": .35, "Assists": .4, "3-Pointers": .6, "Pts+Reb+Ast": .25}
+    K = NBA_K
     out = []
     for p in nba.get("players", []):
         if p.get("status") in ("Out", "Doubtful"): continue
         for pr in p["props"]:
             if pr.get("line") is None or pr.get("pOver") is None: continue
-            sd = max(math.sqrt(.5 * pr["sd"] ** 2 + .5 * (K[pr["stat"]] * max(pr["proj"], 1)) ** 2), .8 if pr["stat"] == "3-Pointers" else 1)
+            sd = max(math.sqrt(.5 * pr["sd"] ** 2 + .5 * (K.get(pr["stat"], .35) * max(pr["proj"], 1)) ** 2), .8 if pr["stat"] in ("3-Pointers", "Steals", "Blocks", "Blks+Stls", "Turnovers") else 1)
             ours = nb_over(pr["proj"], max(1.0, sd * sd / max(pr["proj"], .5)), pr["line"])  # lopsided count, not a bell curve
             side = "More" if ours >= pr["pOver"] else "Less"
             ch, mk = (ours, pr["pOver"]) if side == "More" else (1 - ours, 1 - pr["pOver"])
@@ -486,12 +501,14 @@ def run(a):
         if not g or g.get("state") != "pre" or datetime.fromisoformat(g["start"].replace("Z", "+00:00")) <= t_now: continue
         day = g["day"]; k = f"nba|prop|{g['id']}|{r['id']}|{r['stat']}"
         if k in picks and picks[k].get("result") is not None: continue
+        trial = r["stat"] in NBA_TRIAL
         if k not in picks:
-            if sum(p["sport"] == "nba" and p.get("type") == "prop" and p.get("day") == day for p in picks.values()) >= NBA_PROPS_PER_DAY: continue
-            if any(p["sport"] == "nba" and p.get("type") == "prop" and p.get("id") == r["id"] and str(p["game"]) == str(g["id"]) for p in picks.values()): continue  # one stat per player
+            same = lambda p: p["sport"] == "nba" and p.get("type") == "prop" and bool(p.get("trial")) == trial
+            if sum(same(p) and p.get("day") == day for p in picks.values()) >= (NBA_TRIAL_PER_DAY if trial else NBA_PROPS_PER_DAY): continue
+            if any(same(p) and p.get("id") == r["id"] and str(p["game"]) == str(g["id"]) for p in picks.values()): continue  # one stat per player
         picks[k] = {"sport": "nba", "type": "prop", "game": g["id"], "day": day, "away": g["away"], "home": g["home"], "name": r["name"], "id": r["id"],
                     "team": r["team"], "opp": r["opp"], "stat": r["stat"], "line": r["line"], "side": r["side"], "odds": r["odds"], "proj": r["proj"],
-                    "raw": r["raw"], "chance": r["chance"], "v": MODEL_V, "model": r["model"], "mkt": r["mkt"], "kickoff": g["start"], "logged": iso(t_now), "result": None}
+                    "raw": r["raw"], "chance": r["chance"], "v": MODEL_V, "model": r["model"], "mkt": r["mkt"], "kickoff": g["start"], "logged": iso(t_now), "result": None, **({"trial": True} if trial else {})}
 
     for k, p in picks.items():
         if p.get("result") is None and "line" in p and p["sport"] in ("nfl", "nba", "nhl"):
@@ -545,7 +562,7 @@ def run(a):
                         pk["result"] = "push" if v == pk["line"] else ("win" if (v > pk["line"]) == (pk["side"] == "More") else "loss"); continue
                 if pbx is None:
                     pbx = load_csv(f"{SDV}/espn_nba_player_boxscores/player_box_2027.csv", a.local, "player_box_2027.csv")
-                    pbx["pra"] = pbx.points.fillna(0) + pbx.rebounds.fillna(0) + pbx.assists.fillna(0); pbx["k"] = pbx.athlete_display_name.map(norm)
+                    nba_cols(pbx); pbx["k"] = pbx.athlete_display_name.map(norm)
                 row = pbx[(pbx.game_id.astype(str) == str(pk["game"])) & (pbx.k == norm(pk["name"]))]
                 if row.empty or row.iloc[0].did_not_play == True or pd.isna(row.iloc[0].minutes): pk["result"] = "void"; continue
                 v = float(row.iloc[0][NBA_COL[pk["stat"]]] or 0); pk["actual"] = v
@@ -618,7 +635,8 @@ def run(a):
         s["label"] = label; s["exp"] = round(sum(p["chance"] for p in sel if p.get("result") in ("win", "loss")) / s["n"], 3) if s["n"] else None
         buckets.append(s)
     nbap = [p for p in picks.values() if p["sport"] == "nba" and p.get("type") != "prop"]
-    nbaprops = [p for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop"]
+    nbaprops = [p for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and not p.get("trial")]
+    nbatrial = [p for p in picks.values() if p["sport"] == "nba" and p.get("trial")]
     nhlprops = [p for p in picks.values() if p["sport"] == "nhl"]
     cbbp = [p for p in picks.values() if p["sport"] == "cbb"]
     evp = [p for p in picks.values() if p["sport"] == "nflev"]
@@ -626,7 +644,7 @@ def run(a):
     cfbp = [p for p in picks.values() if p["sport"] == "cfb"]
     ngp = [p for p in picks.values() if p["sport"] == "nflgame"]
     graded = sorted([p for p in picks.values() if p.get("result") in ("win", "loss", "push")], key=lambda p: p["kickoff"], reverse=True)
-    recent = {"nflProps": [p for p in graded if p["sport"] == "nfl"][:15], "nflEv": [p for p in graded if p["sport"] == "nflev"][:15], "nbaProps": [p for p in graded if p["sport"] == "nba" and p.get("type") == "prop"][:24],
+    recent = {"nflProps": [p for p in graded if p["sport"] == "nfl"][:15], "nflEv": [p for p in graded if p["sport"] == "nflev"][:15], "nbaProps": [p for p in graded if p["sport"] == "nba" and p.get("type") == "prop" and not p.get("trial")][:24], "nbaTrial": [p for p in graded if p.get("trial")][:24],
               "nhlProps": [p for p in graded if p["sport"] == "nhl"][:24], "cbb": [p for p in graded if p["sport"] == "cbb"][:15],
               "nbaTeams": [p for p in graded if p["sport"] == "nba" and p.get("type") != "prop"][:15],
               "cfb": [p for p in graded if p["sport"] == "cfb"][:15], "nflGame": [p for p in graded if p["sport"] == "nflgame"][:15]}
@@ -638,6 +656,8 @@ def run(a):
                           "ours": round(sum(p["chance"] for p in nbaprops if p.get("result") in ("win", "loss")) / max(1, summary(nbaprops)["n"]), 3),
                           "mkt": round(sum(p["mkt"] for p in nbaprops if p.get("result") in ("win", "loss")) / max(1, summary(nbaprops)["n"]), 3),
                           "byStat": {st_: summary([p for p in nbaprops if p["stat"] == st_]) for st_ in sorted({p["stat"] for p in nbaprops})}},
+             "nbaTrial": {**summary(nbatrial), "pending": sum(p.get("result") is None for p in nbatrial),
+                          "byStat": {st_: summary([p for p in nbatrial if p["stat"] == st_]) for st_ in sorted({p["stat"] for p in nbatrial})}},
              "nhlProps": {**summary(nhlprops), "clv": clv(nhlprops), "pending": sum(p.get("result") is None for p in nhlprops),
                           "ours": round(sum(p["chance"] for p in nhlprops if p.get("result") in ("win", "loss")) / max(1, summary(nhlprops)["n"]), 3),
                           "mkt": round(sum(p["mkt"] for p in nhlprops if p.get("result") in ("win", "loss")) / max(1, summary(nhlprops)["n"]), 3)},
@@ -704,7 +724,7 @@ def run(a):
         pb = load_csv(f"{SDV}/espn_nba_player_boxscores/player_box_2027.csv", a.local, "player_box_2027.csv")
         pb = pb[(pb.did_not_play != True) & pb.minutes.notna()]
         days = sorted(pb.game_date.astype(str).unique())[-4:]; pb = pb[pb.game_date.astype(str).isin(days)].copy()
-        pb["pra"] = pb.points.fillna(0) + pb.rebounds.fillna(0) + pb.assists.fillna(0)
+        nba_cols(pb)
         for r in pb.itertuples():
             for lab, col in NBA_COL.items():
                 v = getattr(r, col)
@@ -746,7 +766,7 @@ def run(a):
              "nhlGames": [{x: g.get(x) for x in ("id", "start", "day", "state", "detail", "home", "away", "recH", "recA", "scoreH", "scoreA", "odds", "pH", "tv")} for g in nhl.get("games", [])],
              "cbbGames": [{x: g.get(x) for x in ("id", "start", "day", "state", "detail", "neutral", "home", "away", "scoreH", "scoreA", "odds", "pH", "tv", "leans")} for g in cbb.get("games", []) if g["home"].get("rank") or g["away"].get("rank") or g.get("leans")],
              "cbbReady": cbb.get("ready"),
-             "nbaPicks": sorted([{**p, "img": imgs.get(p["id"], ""), **lg(nba_logs, p)} for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24], "nbaInjuries": nba_inj_now[:10], "injuryNews": {"nfl": nfl_inj, "nba": nba_inj},
+             "nbaPicks": sorted([{**p, "img": imgs.get(p["id"], ""), **lg(nba_logs, p)} for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and not p.get("trial") and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24], "nbaInjuries": nba_inj_now[:10], "injuryNews": {"nfl": nfl_inj, "nba": nba_inj},
              "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL,
              "nflGameBets": nfl_game_bets(picks, nfl, t_now),
              # NBA game leans as tracked (stay listed with their result after the game, unlike the live game list)

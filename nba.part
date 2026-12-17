@@ -113,8 +113,9 @@ function teamModel(g){const H=D.teams[g.home],A=D.teams[g.away];if(!H||!A||H.ort
   return{ptsH,ptsA,margin:ptsH-ptsA,total:ptsH+ptsA,pace};}
 
 // ---------- props ----------
-const STATK={"Points":.3,"Rebounds":.35,"Assists":.4,"3-Pointers":.6,"Pts+Reb+Ast":.25};
-function sdFor(pr){const k=STATK[pr.stat]||.35;return Math.max(Math.sqrt(.5*pr.sd*pr.sd+.5*Math.pow(k*Math.max(pr.proj,1),2)),pr.stat==="3-Pointers"?.8:1);}
+const STATK={"Points":.3,"Rebounds":.35,"Assists":.4,"3-Pointers":.6,"Pts+Reb+Ast":.25,"Pts+Reb":.27,"Pts+Ast":.28,"Reb+Ast":.32,"FG Made":.35,"Steals":.8,"Blocks":.8,"Blks+Stls":.6,"Turnovers":.55};
+const LOWC=new Set(["3-Pointers","Steals","Blocks","Blks+Stls","Turnovers"]);
+function sdFor(pr){const k=STATK[pr.stat]||.35;return Math.max(Math.sqrt(.5*pr.sd*pr.sd+.5*Math.pow(k*Math.max(pr.proj,1),2)),LOWC.has(pr.stat)?.8:1);}
 const CALIB=__CALIB__;
 // what our track record says a stated chance really hits (fitted on graded picks; see the Track record)
 function calib(sport,p,side){const k=CALIB[sport];if(!k||p==null)return p;const c=Math.min(Math.max(p,.01),.99);return 1/(1+Math.exp(-(k.a+k.b*Math.log(c/(1-c))+(side==="More"?k.c:0))));}
@@ -132,7 +133,7 @@ function minTrend(p){const u=p.usage.map(x=>x.min);if(u.length<4)return{cls:"fla
   return{cls:d>=3?"up":d<=-3?"dn":"flat",txt:`${d>=3?"▲ ":d<=-3?"▼ ":""}${a.toFixed(0)} min`};}
 const ROWS=[];
 D.players.forEach((p,pi)=>p.props.forEach((pr,ki)=>{const d=(D.dvp[p.opp]||{})[p.pos+"|"+pr.stat];if(!d)return;
-  const MIN={"Points":8,"Rebounds":3,"Assists":2,"3-Pointers":.9,"Pts+Reb+Ast":14};if((pr.base??0)<(MIN[pr.stat]||0))return;
+  const MIN={"Points":8,"Rebounds":3,"Assists":2,"3-Pointers":.9,"Pts+Reb+Ast":14,"Pts+Reb":10,"Pts+Ast":10,"Reb+Ast":5,"FG Made":3,"Steals":.6,"Blocks":.5,"Blks+Stls":1,"Turnovers":1};if((pr.base??0)<(MIN[pr.stat]||0))return;
   ROWS.push({p,pr,pi,ki,d,lg:D.dvpLeague[p.pos+"|"+pr.stat],g:grade(d.rank),base:pr.base??pr.avg??pr.prior});}));
 // PrizePicks lines you type, saved on this device
 let PPL={};try{PPL=JSON.parse(localStorage.getItem("overlay-nba-pp")||"{}");}catch(e){}

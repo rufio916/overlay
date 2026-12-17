@@ -249,7 +249,7 @@ if(D.credits!=null)$("#credits").textContent=`Odds credits left: ${D.credits}.`;
 
 // ---------- one pick row, same look for NFL and NBA ----------
 const dayPT=iso=>new Date(iso).toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"});
-const SHORTSTAT={"Shots on Goal":"Shots","Blocked Shots":"Blocks","Pts+Reb+Ast":"PRA","Rush+Rec Yds":"Rush+Rec"};
+const SHORTSTAT={"Shots on Goal":"Shots","Blocked Shots":"Blocks","Pts+Reb+Ast":"PRA","Blks+Stls":"Stl+Blk","Rush+Rec Yds":"Rush+Rec"};
 function pickRow(x,href,meta,second){const done=x.result&&x.result!=="void";
   return `<a class="pickrow" href="${href}"><div class="who">${hs(x)}<div><div class="pname plink">${esc(x.name)}</div><div class="sub">${meta}</div><div class="pickline"><span class="pick ${x.side==="More"?"more":"less"}">${x.side}</span><b>${x.line} ${esc(SHORTSTAT[x.stat]||x.stat)}</b>${x.odds!=null?` <span class="tag">${fmtOdds(x.odds)}</span>`:""}</div></div></div>
     <div class="r stack">${x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:""}`:`<span class="edge big ${x.chance>=.542?"hot":"cold"}">${pct(x.chance)}</span>${second?`<span class="tag">${second}</span>`:""}`}</div></a>`;}
@@ -711,7 +711,9 @@ if(PAGE==="record"){$(".tgrid").remove();$(".quick").remove();$("#record").hidde
     const rows=[vrow("NBA props","NBA props"),vrow("NHL props","NHL props"),vrow("NFL props","NFL props"),["NFL game bets",both(ng.spread,ng.total),.524,"since Dec 4"],
       ["NBA game leans",both(nb.spread,nb.total),.524,"all-time"]].filter(r=>r&&r[1].n);
     h+=`<div class="sec">Scorecard</div><div class="scard">${rows.map(([lab,s,be,since])=>{const good=s.pct>=be;return `<div class="srow"><div><b>${lab}</b><span class="sub">${since} · needs ${pct(be)}</span></div><div class="srec">${s.w}-${s.l}</div><div class="spct ${s.n>=20?(good?"up":"down"):""}">${pct(s.pct)}</div></div>`;}).join("")}
-      ${evs.n?`<div class="srow"><div><b>NFL price edges</b><span class="sub">long shots, judged in units</span></div><div class="srec">${evs.w}-${evs.l}</div><div class="spct ${evs.units>=0?"up":"down"}">${evs.units>=0?"+":""}${evs.units}u</div></div>`:""}</div>
+      ${evs.n?`<div class="srow"><div><b>NFL price edges</b><span class="sub">long shots, judged in units</span></div><div class="srec">${evs.w}-${evs.l}</div><div class="spct ${evs.units>=0?"up":"down"}">${evs.units>=0?"+":""}${evs.units}u</div></div>`:""}
+      ${(()=>{const tr=T.nbaTrial||{};if(!tr.pending&&!tr.n)return "";const bs=Object.entries(tr.byStat||{}).filter(([,v])=>v.n);
+        return `<div class="srow"><div><b>NBA new stats (on trial)</b><span class="sub">combos, steals, blocks, turnovers, FG made · not on Today's list yet</span></div><div class="srec">${tr.w||0}-${tr.l||0}</div><div class="spct">${tr.n?pct(tr.pct):`${tr.pending} live`}</div></div>${bs.length?`<p class="sub" style="margin:4px 0 0">${bs.map(([k,v])=>`${esc(k)} ${v.w}-${v.l}`).join(" · ")}</p>`:""}`;})()}</div>
       <p class="sub">Paused for now: college football spreads (7-22) and college basketball leans (below 50%). Small samples swing a lot; give each a few hundred picks before trusting it.</p>`;}
   h+=readyHtml;
   h+=`<div class="sec">NFL player props · Overlay's picks (best 3 per game)</div>`+tiles(["Record",rec(top)],["Hit rate",p(top),tone(top,.542)],["Pending",top.pending||0]);

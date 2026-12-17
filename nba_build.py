@@ -17,7 +17,18 @@ SEASON, PRIOR = 2027, 2026  # ESPN names a season by the year it ends (2026-27 =
 SDV = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
 PT = ZoneInfo("America/Los_Angeles")
-STATS = [("Points", "points"), ("Rebounds", "rebounds"), ("Assists", "assists"), ("3-Pointers", "three_point_field_goals_made"), ("Pts+Reb+Ast", "pra")]
+STATS = [("Points", "points"), ("Rebounds", "rebounds"), ("Assists", "assists"), ("3-Pointers", "three_point_field_goals_made"), ("Pts+Reb+Ast", "pra"),
+         ("Pts+Reb", "pr"), ("Pts+Ast", "pa"), ("Reb+Ast", "ra"), ("FG Made", "field_goals_made"),
+         ("Steals", "steals"), ("Blocks", "blocks"), ("Blks+Stls", "sb"), ("Turnovers", "turnovers")]
+DEF_STATS = {"Steals", "Blocks", "Blks+Stls", "Turnovers"}  # not driven by the team's scoring, so the team total doesn't move them
+
+
+def add_cols(df):
+    """Combo columns PrizePicks and DraftKings offer."""
+    z = lambda c: df[c].fillna(0)
+    df["pra"] = z("points") + z("rebounds") + z("assists"); df["pr"] = z("points") + z("rebounds"); df["pa"] = z("points") + z("assists")
+    df["ra"] = z("rebounds") + z("assists"); df["sb"] = z("steals") + z("blocks")
+    return df
 PRIOR_GAMES = 10  # early in the season, blend in last season as if it were this many games
 
 
@@ -80,7 +91,26 @@ def parse_odds(comp):
 
 PROP_TYPES = {"Total Points": "Points", "Total Rebounds": "Rebounds", "Total Assists": "Assists",
               "Total 3-Point Field Goals": "3-Pointers", "Total Points, Rebounds, and Assists": "Pts+Reb+Ast"}
+
+
+def prop_stat(name):
+    """ESPN's prop name -> our stat label. Matches loosely, since ESPN's wording for the newer markets varies."""
+    if name in PROP_TYPES: return PROP_TYPES[name]
+    n = (name or "").lower().replace("total ", "").replace(",", "").replace(" and ", " + ").replace("&", "+").strip()
+    has = lambda *w: all(x in n for x in w)
+    if "quarter" in n or "half" in n or "first" in n or "1st" in n or "double" in n or "triple" in n: return None
+    if has("points", "rebounds", "assists"): return "Pts+Reb+Ast"
+    if has("points", "rebounds"): return "Pts+Reb"
+    if has("points", "assists"): return "Pts+Ast"
+    if has("rebounds", "assists"): return "Reb+Ast"
+    if has("steals", "blocks") or has("blocks", "steals"): return "Blks+Stls"
+    if n in ("steals",): return "Steals"
+    if n in ("blocks", "blocked shots"): return "Blocks"
+    if n in ("turnovers",): return "Turnovers"
+    if n in ("field goals made", "field goals"): return "FG Made"
+    return None
 CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba"
+SEEN_TYPES = set()  # prop markets ESPN lists that we don't use yet (printed in the run log)
 
 
 def fetch_props(gid, espn_dir):
@@ -94,7 +124,8 @@ def fetch_props(gid, espn_dir):
         page += 1
     pairs = {}
     for it in items:
-        stat = PROP_TYPES.get((it.get("type") or {}).get("name"))
+        tn = (it.get("type") or {}).get("name"); stat = prop_stat(tn)
+        if not stat: SEEN_TYPES.add(tn)
         if not stat or "athlete" not in it: continue
         aid = it["athlete"]["$ref"].split("/athletes/")[1].split("?")[0]
         o = it.get("odds") or {}
@@ -120,7 +151,7 @@ def build(local=None, espn_dir=None):
     pb0 = pb0[(pb0.season_type == 2) & (pb0.did_not_play != True) & pb0.minutes.notna() & (pb0.minutes > 0)].copy()
     tb = tb[tb.season_type == 2].copy(); tb0 = tb0[tb0.season_type == 2].copy()
     for df in (pb, pb0):
-        df["pra"] = df.points.fillna(0) + df.rebounds.fillna(0) + df.assists.fillna(0)
+        add_cols(df)
         df["pos"] = df.athlete_position_abbreviation.fillna("F").str[0].map({"G": "G", "F": "F", "C": "C"}).fillna("F")
         df["game_date"] = df.game_date.astype(str)
     names = dict(zip(pb.team_abbreviation, pb.team_display_name)) | dict(zip(pb0.team_abbreviation, pb0.team_display_name))
@@ -231,8 +262,10 @@ def build(local=None, espn_dir=None):
                             if not nm: continue
                             if ath.get("didNotPlay") or not st: box.setdefault(ev["id"], {})[nm] = None; continue
                             v = dict(zip(lab, st)); num = lambda k: float(str(v.get(k, "0")).split("-")[0] or 0)
-                            pts, reb, ast = num("PTS"), num("REB"), num("AST")
-                            box.setdefault(ev["id"], {})[nm] = {"Points": pts, "Rebounds": reb, "Assists": ast, "3-Pointers": num("3PT"), "Pts+Reb+Ast": pts + reb + ast, "min": num("MIN")}
+                            pts, reb, ast, stl, blk = num("PTS"), num("REB"), num("AST"), num("STL"), num("BLK")
+                            box.setdefault(ev["id"], {})[nm] = {"Points": pts, "Rebounds": reb, "Assists": ast, "3-Pointers": num("3PT"), "Pts+Reb+Ast": pts + reb + ast,
+                                                                "Pts+Reb": pts + reb, "Pts+Ast": pts + ast, "Reb+Ast": reb + ast, "FG Made": num("FG"),
+                                                                "Steals": stl, "Blocks": blk, "Blks+Stls": stl + blk, "Turnovers": num("TO"), "min": num("MIN")}
             except Exception as e: print("box skipped for", ev["id"], e)
 
     # ---- injuries (ESPN) ----
@@ -291,8 +324,10 @@ def build(local=None, espn_dir=None):
                     dv = dvp.get(opp, {}).get(f"{pos}|{label}"); lg = dvp_league.get(f"{pos}|{label}")
                     mf = (dv["avg"] / lg) ** 0.5 if dv and lg else 1.0
                     pf = (game_pace / lg_pace) ** 0.5
-                    bump = ib if label in ("Points", "Pts+Reb+Ast", "3-Pointers") else 1 + (ib - 1) * 0.5
-                    if tf:  # the team total already prices pace and matchup, so lean on it and soften the rest
+                    bump = ib if label in ("Points", "Pts+Reb+Ast", "3-Pointers", "Pts+Reb", "Pts+Ast", "FG Made") else 1 + (ib - 1) * 0.5
+                    if label in DEF_STATS:
+                        proj = base * min(1.2, max(0.83, mf)) * min(1.06, max(0.94, pf))
+                    elif tf:  # the team total already prices pace and matchup, so lean on it and soften the rest
                         proj = base * min(1.1, max(0.9, mf ** 0.5)) * tf * bump
                     else:
                         proj = base * min(1.2, max(0.83, mf)) * min(1.06, max(0.94, pf)) * bump
@@ -325,4 +360,5 @@ if __name__ == "__main__":
     a = ap.parse_args()
     d = build(a.local, a.espn)
     json.dump(d, open(a.out, "w"), separators=(",", ":"))
+    print("NBA prop markets not used:", sorted(t for t in SEEN_TYPES if t))
     print(f"NBA: {len(d['games'])} games ({', '.join(d['slateDays'])}), {len(d['players'])} players, stats through {d['statsThrough']} -> {a.out}")
