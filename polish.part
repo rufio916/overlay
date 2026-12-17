@@ -75,4 +75,30 @@ nav.tabbar{display:none}
   body:has(.tbmore[open]) #draftbar{display:none}
   .sumc b{font-size:18px!important}.sumc em{font-size:11.5px}
 }
+
+/* sport pages: scoreboard game cards */
+.gm-cards{gap:10px}
+.game.sb{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;gap:0}
+.game.sb:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.sbtop{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px;min-width:0}
+.sbtop>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbou{margin-left:auto;font-family:var(--mono);white-space:nowrap}.sblive{color:var(--neg);font-weight:700;white-space:nowrap}
+.sbrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 64px 52px;align-items:center;gap:8px;padding:6px 0;color:var(--muted)}
+.sbrow+.sbrow{border-top:1px solid var(--line)}
+.sblogo{display:flex;align-items:center;justify-content:center;width:28px;height:28px}.sblogo img{width:26px;height:26px;margin:0}
+.sbt{font-weight:600;font-size:16px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbrec{font:12px var(--mono);color:var(--muted)}
+.sbl{font:500 13px var(--mono);text-align:right;color:var(--muted)}
+.sbp{font:600 14px var(--mono);text-align:right}.sbp.sc{font-size:17px}
+.sbrow.lead .sbp{color:var(--fg);font-weight:700}.sbrow.lead .sbp:not(.sc){color:var(--pos)}
+.sbnote{font-size:12px;color:var(--muted);margin-top:6px}
+.sbfoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sbfoot:empty{display:none}
+.trank{font:600 11px var(--mono);color:var(--muted);margin-right:4px}
+/* prop cards on sport pages: match the Today cards */
+.pcard{border-radius:16px;padding:14px}
+.pcard .bigline,.bigline{font-family:var(--body);font-weight:600;font-size:16px;letter-spacing:-.005em}
+.more-link{font-size:13px;font-weight:600}
+.daygroup{font-family:var(--body);font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+/* tighter page headers on sport pages */
+@media (max-width:720px){h2{font-size:24px;margin-top:16px}.lede{font-size:14px;margin-bottom:12px}}
 </style>

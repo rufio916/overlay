@@ -726,10 +726,9 @@ function renderGames(){
   $("#gamelist").innerHTML=D.games.map(g=>{
     const all=[...(D.injuries[g.away]||[]),...(D.injuries[g.home]||[])];const outs=all.filter(x=>x.status==="Out").length;
     const qbc=["Away","Home"].some(k=>g["qb"+k]&&g["qb"+k+"Last"]&&norm(g["qb"+k])!==norm(g["qb"+k+"Last"]));
-    return `<button class="game" aria-pressed="${state.game===g.id}" data-g="${g.id}">
-      <div class="matchup">${logo(g.away)} ${g.away} @ ${logo(g.home)} ${g.home}</div>
-      <div class="meta"><span>${kick(g)}</span>${g.spread!=null?`<span>${spreadTxt(g)}</span>`:""}${g.total?`<span>O/U ${g.total}</span>`:""}</div>
-      <div class="envrow">${g.wx&&g.wx.flag?`<span class="chip inj" title="Kickoff forecast">${esc(g.wx.flag)}</span>`:""}${all.length?`<span class="chip inj">${all.length} on report${outs?` · ${outs} out`:""}</span>`:'<span class="chip g-C">No one on report</span>'}${qbc?'<span class="flag warn">QB change</span>':""}${g.restAway<=5||g.restHome<=5?'<span class="flag">Short week</span>':""}</div></button>`;}).join("");
+    return sbCard({id:g.id,pressed:state.game===g.id,time:kick(g),total:g.total||null,pH:sbML(g.mlA,g.mlH),
+      rows:[{logo:logo(g.away),name:g.away,line:g.spread!=null?sbSgn(g.spread):""},{logo:logo(g.home),name:g.home,line:g.spread!=null?sbSgn(-g.spread):""}],
+      foot:(g.wx&&g.wx.flag?`<span class="chip inj" title="Kickoff forecast">${esc(g.wx.flag)}</span>`:"")+(all.length?`<span class="chip inj">${all.length} on report${outs?` · ${outs} out`:""}</span>`:'<span class="chip g-C">No one on report</span>')+(qbc?'<span class="flag warn">QB change</span>':"")+(g.restAway<=5||g.restHome<=5?'<span class="flag">Short week</span>':"")});}).join("");
   const g=GAME[state.game];if(!g){$("#gamedetail").innerHTML="";return;}
   const tracked=D.players.map((p,pi)=>({p,pi})).filter(o=>o.p.game===g.id);
   const playerRow=({p,pi})=>{const best=p.props.map((x,k)=>({k,d:D.defense[p.opp][p.pos+"|"+x.stat]})).filter(o=>o.d).sort((a,b)=>b.d.rank-a.d.rank)[0];

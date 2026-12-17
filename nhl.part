@@ -76,9 +76,9 @@ const puck=g=>{const o=g.odds;if(!o||o.spreadH==null)return"";return `${o.spread
 function renderGames(){const days=[...new Set(D.games.map(g=>g.day))];
   if(!D.games.length){$("#gamelist").innerHTML='<div class="panel"><p class="sub">No games scheduled.</p></div>';return;}
   $("#gamelist").innerHTML=days.map(day=>`<div class="daygroup">${new Date(day+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}</div><div class="gm-cards">`+D.games.filter(g=>g.day===day).map(g=>{const o=g.odds,fin=g.state==="post",live=g.state==="in";
-    return `<button class="game" aria-pressed="${state.game===g.id}" data-g="${g.id}"><div class="matchup">${logo(g.away)} ${g.away} @ ${logo(g.home)} ${g.home}</div>
-      <div class="meta"><span>${fin||live?esc(g.detail):when(g.start)}</span>${o&&o.mlH!=null?`<span>ML ${g.away} ${fmtOdds(o.mlA)} / ${g.home} ${fmtOdds(o.mlH)}</span>`:""}${o&&o.total!=null?`<span>O/U ${o.total}</span>`:""}</div>
-      <div class="meta">${fin||live?`<span><b>${g.away} ${g.scoreA} · ${g.home} ${g.scoreH}</b></span>`:g.pH!=null?`<span>${g.pH>=.5?g.home:g.away} ${pct(Math.max(g.pH,1-g.pH))} to win</span>`:"<span>Lines not posted</span>"}<span>${esc(g.recA)} · ${esc(g.recH)}</span></div></button>`;}).join("")+"</div>").join("");
+    return sbCard({id:g.id,pressed:state.game===g.id,live,time:fin||live?esc(g.detail):when(g.start),total:o&&o.total,pH:fin||live?null:g.pH,
+      rows:[{logo:logo(g.away),name:g.away,rec:g.recA,line:o&&o.mlA!=null?fmtOdds(o.mlA):"",score:fin||live?g.scoreA:null},{logo:logo(g.home),name:g.home,rec:g.recH,line:o&&o.mlH!=null?fmtOdds(o.mlH):"",score:fin||live?g.scoreH:null}],
+      note:!fin&&!live&&g.pH==null?"Lines not posted yet":""});}).join("")+"</div>").join("");
   const g=GAME[state.game];$("#gamedetail").innerHTML=g?detail(g):"";}
 function detail(g){const H=D.teams[g.home]||{},A=D.teams[g.away]||{},o=g.odds;
   const row=(label,k,hiGood,rk)=>{const a=A[k],h=H[k];if(a==null||h==null)return"";const b=hiGood?(a>h?"A":h>a?"H":""):(a<h?"A":h<a?"H":"");

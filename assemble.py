@@ -75,7 +75,7 @@ def build(name, out=None):
     shared = "" if name == "nfl" else "\n".join(re.findall(r"<style>.*?</style>", rd("body.part"), re.S))
     body = re.sub(r'<nav class="sport".*?</nav>', lambda m: nav(name), rd(part), count=1, flags=re.S).replace("__DATA__", data).replace("__CALIB__", calib()).replace("__PAGE__", name)
     body = re.sub(r"</header>", lambda m: m.group(0) + fresh(name, data_f), body, count=1)
-    page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + shared + body + rd("polish.part") + tabbar(name) + SW  # polish last so it wins
+    page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + rd("common.part") + shared + body + rd("polish.part") + tabbar(name) + SW  # polish last so it wins
     out = out or os.path.join(here, default_out)
     open(out, "w").write(page)
     print("wrote", out, len(page))

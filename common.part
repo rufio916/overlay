@@ -1,0 +1,11 @@
+<script>
+// shared scoreboard-style game card used on every sport page
+const sbSgn=v=>v==null?"":v===0?"PK":v>0?"+"+v:""+v;
+const sbML=(a,b)=>{if(a==null||b==null)return null;const p=x=>x<0?-x/(-x+100):100/(x+100);const A=p(a),B=p(b);return B/(A+B);};  // chance the 2nd side (home) wins, fee removed
+function sbCard(o){const pc=v=>v==null?"":v>.99?">99%":v<.01?"<1%":Math.round(v*100)+"%";
+  const row=(r,p)=>{const score=r.score!=null&&r.score!=="";const right=score?r.score:pc(p);const lead=score?r.won:p!=null&&p>=.5;
+    return `<div class="sbrow${lead?" lead":""}"><span class="sblogo">${r.logo||""}</span><span class="sbt">${r.name}</span><span class="sbrec">${r.rec||""}</span><span class="sbl">${score?"":(r.line??"")}</span><span class="sbp${score?" sc":""}">${right}</span></div>`;};
+  const pH=o.pH,[A,H]=o.rows;if(A.score!=null&&H.score!=null&&A.score!==""){A.won=+A.score>+H.score;H.won=+H.score>+A.score;}
+  return `<button class="game sb" aria-pressed="${o.pressed}" data-g="${o.id}"><div class="sbtop">${o.live?'<span class="sblive">● Live</span>':""}<span>${o.time}</span>${o.total!=null?`<span class="sbou">O/U ${o.total}</span>`:""}</div>
+    ${row(A,pH==null?null:1-pH)}${row(H,pH)}${o.note?`<div class="sbnote">${o.note}</div>`:""}${o.foot?`<div class="sbfoot">${o.foot}</div>`:""}</button>`;}
+</script>

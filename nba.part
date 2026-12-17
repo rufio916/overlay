@@ -250,11 +250,10 @@ function renderGames(){
   if(!D.games.length){$("#gamelist").innerHTML='<div class="panel"><p class="sub">No NBA games on the schedule for today or tomorrow.</p></div>';$("#gamedetail").innerHTML="";return;}
   $("#gamelist").innerHTML=days.map(day=>`<div class="daygroup">${day===today?"Today":new Date(day+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}</div><div class="gm-cards">`+D.games.filter(g=>g.day===day).map(g=>{
     const pH=winChance(g),o=g.odds;const outs=keyOuts(g.home).length+keyOuts(g.away).length;const fin=g.state==="post",live=g.state==="in";
-    return `<button class="game" aria-pressed="${state.game===g.id}" data-g="${g.id}">
-      <div class="matchup">${logo(g.away)} ${g.away} @ ${logo(g.home)} ${g.home}</div>
-      <div class="meta"><span>${fin||live?esc(g.detail):kick(g)}</span>${o&&o.spreadH!=null?`<span>${spreadTxt(g)}</span>`:""}${o&&o.total!=null?`<span>O/U ${o.total}</span>`:""}</div>
-      ${fin||live?`<div class="meta"><span>${g.away} ${g.scoreA} · ${g.home} ${g.scoreH}</span></div>`:pH!=null?`<div class="meta"><span>${g.home} ${pct(pH)} to win</span><span>${g.away} ${pct(1-pH)}</span></div>`:'<div class="meta"><span>Lines not posted yet</span></div>'}
-      <div class="envrow">${outs?`<span class="chip inj">${outs} key player${outs>1?"s":""} out</span>`:""}${g.restH===0||g.restA===0?`<span class="flag warn">Back-to-back: ${[g.restA===0?g.away:"",g.restH===0?g.home:""].filter(Boolean).join(", ")}</span>`:""}</div></button>`;}).join("")+`</div>`).join("");
+    const b2b=[g.restA===0?g.away:"",g.restH===0?g.home:""].filter(Boolean);
+    return sbCard({id:g.id,pressed:state.game===g.id,live,time:fin||live?esc(g.detail):kick(g),total:o&&o.total,pH:fin||live?null:pH,
+      rows:[{logo:logo(g.away),name:g.away,rec:g.recA,line:o&&o.spreadH!=null?sbSgn(-o.spreadH):"",score:fin||live?g.scoreA:null},{logo:logo(g.home),name:g.home,rec:g.recH,line:o&&o.spreadH!=null?sbSgn(o.spreadH):"",score:fin||live?g.scoreH:null}],
+      note:!fin&&!live&&!o?"Lines not posted yet":"",foot:(outs?`<span class="chip inj">${outs} key player${outs>1?"s":""} out</span>`:"")+(b2b.length?`<span class="flag warn">Back-to-back: ${b2b.join(", ")}</span>`:"")});}).join("")+`</div>`).join("");
   const g=GAME[state.game];if(!g){$("#gamedetail").innerHTML="";return;}
   $("#gamedetail").innerHTML=gameDetail(g);
 }
