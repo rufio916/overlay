@@ -126,10 +126,11 @@ function renderMine(){const el=$("#ppmine");const rows=[];P.forEach((p,i)=>p.pro
     +`<p class="sub" style="margin:6px 0 0">Green = 54% or better. When PrizePicks' line differs from DraftKings', the books' odds do most of the work here.</p>`;
   $("#ppclear").onclick=()=>{PPL={};savePPL();renderProps();};}
 function renderProps(){const gf=$("#pgame").value,sf=$("#pstat").value,q=$("#psearch").value.trim().toLowerCase();
-  const L=P.map((p,i)=>[p,i]).filter(([p])=>(!gf||p.game===gf)&&(!sf||p.props.some(x=>x.stat===sf))&&(!q||p.name.toLowerCase().includes(q))).slice(0,120);
+  const top=p=>p.props.some(x=>(!sf||x.stat===sf)&&x.line!=null)?1:0;  // players with DraftKings lines first
+  const L=P.map((p,i)=>[p,i]).filter(([p])=>(!gf||p.game===gf)&&(!sf||p.props.some(x=>x.stat===sf))&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>top(b[0])-top(a[0])).slice(0,120);
   $("#plist").innerHTML=L.length?L.map(([p,i])=>`<div class="panel" style="padding:12px 14px"><div class="who">${hs(p)}<div><div class="pname">${esc(p.name)}</div><div class="sub">${p.pos} · ${p.team} ${p.home?"vs":"@"} ${p.opp} · ${when(p.start)} · ${p.toi} min a game</div></div></div>
     <div style="margin-top:6px">${p.props.filter(x=>!sf||x.stat===sf).map(pr=>{const k=p.props.indexOf(pr);const b=best(pr);const key=p.id+"|"+pr.stat,ln=PPL[key];
-      return `<div class="statrow2"><button class="sname" data-pi="${i}" data-ki="${k}"><b>${esc(pr.stat)}</b><span class="sub">${pr.line!=null?`DK ${pr.line} ${b?`<span class="${b.side==="More"?"up":"dn"}">${b.side} ${pct(b.ch)}</span>`:""} · `:""}avg ${pr.avg} · proj ${pr.proj}</span></button>
+      return `<div class="statrow2"><button class="sname" data-pi="${i}" data-ki="${k}"><b>${esc(pr.stat)}</b>${pr.line!=null&&b?`<span class="dkl">DK ${pr.line} <span class="pick ${b.side==="More"?"more":"less"}">${b.side}</span> <b>${pct(b.ch)}</b></span>`:""}<span class="sub">avg ${pr.avg} · proj ${pr.proj}</span></button>
         <span class="ppbox"><input type="number" inputmode="decimal" step="0.5" min="0" placeholder="Line" aria-label="PrizePicks line for ${esc(p.name)} ${esc(pr.stat)}" data-pp="${esc(key)}" data-pi="${i}" data-ki="${k}" value="${ln??""}"><span class="ppres" data-res="${esc(key)}">${ln!=null?ppChip(sideAt(pr,ln)):""}</span></span></div>`;}).join("")}</div></div>`).join("")
     :'<div class="panel"><p class="sub">No players match. Lines show up once DraftKings posts them, usually by the morning refresh.</p></div>';
   renderMine();}

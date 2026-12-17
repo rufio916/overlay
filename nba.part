@@ -152,21 +152,25 @@ document.addEventListener("input",e=>{const inp=e.target.closest("input[data-pp]
 function renderProps(){
   $("#phead").innerHTML=`<tr><th>Player</th><th>Stat</th><th class="num">Avg</th><th class="num" title="Overlay's own rough projection; the +/- is the effect of this matchup and pace">Our proj</th><th>Matchup</th><th>Minutes</th><th>Status</th><th title="Type the PrizePicks line">PrizePicks</th><th aria-label="Open"></th></tr>`;
   let list=ROWS.filter(r=>(!state.q||r.p.name.toLowerCase().includes(state.q.toLowerCase()))&&(!state.pos||r.p.pos===state.pos)&&(!state.mkt||r.pr.stat===state.mkt)&&(!state.gm||r.p.game===state.gm)&&(!state.grd||state.grd.includes(r.g)));
-  list.sort((a,b)=>(b.pr.proj-b.base)/sdFor(b.pr)-(a.pr.proj-a.base)/sdFor(a.pr));
+  // props DraftKings has a line for come first, then by how much the matchup moves the projection
+  // (not by raw chance: that just floats heavily juiced lines like Less 0.5 assists to the top)
+  list.forEach(r=>r.dk=r.pr.line!=null&&r.pr.pOver!=null?ppPick(r.pr,r.pr.line):null);
+  list.sort((a,b)=>(b.dk?1:0)-(a.dk?1:0)||(b.pr.proj-b.base)/sdFor(b.pr)-(a.pr.proj-a.base)/sdFor(a.pr));
   const nf=["pos","mkt","gm","grd"].filter(k=>state[k]).length+(state.q?1:0);$("#ftoggle").textContent=nf?`Filters (${nf})`:"Filters";
   if(!list.length){$("#pbody").innerHTML='<tr><td colspan="8" class="empty">No players match these filters.</td></tr>';$("#pcards").innerHTML='<div class="panel empty">No players match these filters.</div>';return;}
   const head=r=>`<div class="who">${hs(r.p)}<div><div class="pname plink">${esc(r.p.name)}</div><div class="sub">${r.p.pos} · ${r.p.team} ${r.p.home?"vs":"@"} ${r.p.opp}</div></div></div>`;
   const avg=r=>r.pr.avg!=null?`${r.pr.avg}`:`<span class="sub" title="Last season">${r.pr.prior} ls</span>`;
   const st=r=>r.p.status?`<span class="st ${r.p.status==="Out"?"Out":"Questionable"}">${esc(r.p.status)}</span>`:"";
   $("#pbody").innerHTML=list.slice(0,300).map(r=>{const t=minTrend(r.p);const dp=r.pr.proj-(r.base||r.pr.proj);
-    return `<tr class="click" tabindex="0" data-pi="${r.pi}" data-ki="${r.ki}" title="Open full breakdown"><td>${head(r)}</td><td>${r.pr.stat}${r.pr.line!=null?`<div class="sub">DK ${r.pr.line}</div>`:""}</td><td class="num">${avg(r)}</td>
+    return `<tr class="click" tabindex="0" data-pi="${r.pi}" data-ki="${r.ki}" title="Open full breakdown"><td>${head(r)}</td><td>${r.pr.stat}${r.dk?`<div class="dkl">DK ${r.pr.line} ${ppChip(r.dk)}</div>`:""}</td><td class="num">${avg(r)}</td>
       <td class="num">${r.pr.proj} <span class="delta ${dp>.3?"up":dp<-.3?"dn":""}">${dp>=0?"+":""}${dp.toFixed(1)}</span></td>
       <td><span class="chip g-${r.g}" title="${esc(TN(r.p.opp))} allows ${r.d.avg} ${r.pr.stat.toLowerCase()} a game to ${POSN[r.p.pos]} (rank ${r.d.rank} of 30)">${r.g} matchup</span></td>
       <td><span class="trend ${t.cls}">${t.txt}</span></td><td>${st(r)}</td><td>${ppBox(r)}</td><td class="chev" aria-hidden="true">›</td></tr>`;}).join("");
   renderMine();
   $("#pcards").innerHTML=list.slice(0,80).map(r=>{const t=minTrend(r.p);const dp=r.pr.proj-(r.base||r.pr.proj);return `<div class="pcard click" role="button" tabindex="0" data-pi="${r.pi}" data-ki="${r.ki}">
     <div class="top"><div style="min-width:0">${head(r)}</div>${st(r)}</div>
-    <div class="play"><span class="bigline">${r.pr.stat}</span><span class="sub">${r.pr.line!=null?`DK line ${r.pr.line} · `:""}avg ${r.pr.avg??r.pr.prior} · our proj ${r.pr.proj}</span><span class="delta ${dp>.3?"up":dp<-.3?"dn":""}">${dp>=0?"+":""}${dp.toFixed(1)}</span></div>
+    ${r.dk?`<div class="dkl big"><span class="bigline">${r.pr.stat} ${r.pr.line}</span>${ppChip(r.dk)}<span class="sub">DraftKings line</span></div>`:""}
+    <div class="play">${r.dk?"":`<span class="bigline">${r.pr.stat}</span>`}<span class="sub">${r.dk?"":"No sportsbook line yet · "}avg ${r.pr.avg??r.pr.prior} · our proj ${r.pr.proj}</span><span class="delta ${dp>.3?"up":dp<-.3?"dn":""}">${dp>=0?"+":""}${dp.toFixed(1)}</span></div>
     <div class="ppline">${ppBox(r)}</div>
     <div class="foot"><div class="play"><span class="chip g-${r.g}">${r.g} matchup</span><span class="trend ${t.cls}">${t.txt}</span></div><span class="more-link">Details ›</span></div></div>`;}).join("");
 }
