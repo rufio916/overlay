@@ -586,6 +586,24 @@ tr.click:hover .plink,.pcard:hover .plink,.pickrow:hover .plink{color:var(--acce
 .chip{font-size:11.5px}
 select,input[type=range]{border-radius:8px}
 .quick a,.gtabs button{font-weight:600}
+
+/* phone tab bar */
+nav.tabbar{display:none}
+@media (max-width:720px){
+  nav.sport{display:none}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  nav.tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--surface) 92%,transparent);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+  nav.tabbar>a,nav.tabbar summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;font:600 11px var(--body);color:var(--muted);text-decoration:none;list-style:none;cursor:pointer}
+  nav.tabbar summary::-webkit-details-marker{display:none}
+  nav.tabbar>a[aria-current="page"],nav.tabbar summary.on{color:var(--accent)}
+  .tbmore{position:relative}
+  .tbpop{position:absolute;right:4px;bottom:58px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
+  .tbpop a{padding:12px 12px;border-radius:10px;color:var(--fg);text-decoration:none;font-size:15px;font-weight:500}.tbpop a:hover{background:var(--raised)}
+  #draftbar{bottom:calc(82px + env(safe-area-inset-bottom))!important}
+  body:has(.tbmore[open]) #draftbar{display:none}
+  .sumc b{font-size:18px!important}.sumc em{font-size:11.5px}
+}
 </style>
-<script>(function(){const a=document.querySelector("nav.sport [aria-current]");if(a&&a.scrollIntoView)a.scrollIntoView({block:"nearest",inline:"center"});})();</script>
+<nav class="tabbar" aria-label="Sections"><a href="./"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</a><a href="nfl.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM9 15l6-6M10 10l1 1M13 13l1 1"/></svg>NFL</a><a href="nba.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3v18M5.5 5.5c3 3 3 10 0 13M18.5 5.5c-3 3-3 10 0 13"/></svg>NBA</a><a href="nhl.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 12M20 4l-7 12M8 18h8a2 2 0 0 1 0 0"/></svg>NHL</a><details class="tbmore"><summary class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>More</summary><div class="tbpop"><a href="record.html#mine">My record</a><a href="record.html">Overlay track record</a><a href="cfb.html">College football</a><a href="cbb.html">College basketball</a><a href="nfl.html#pickem">NFL pick'em</a></div></details></nav><script>(function(){const a=document.querySelector("nav.sport [aria-current]");if(a&&a.scrollIntoView)a.scrollIntoView({block:"nearest",inline:"center"});})();</script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});</script>
