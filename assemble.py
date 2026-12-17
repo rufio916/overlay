@@ -18,6 +18,21 @@ def nav(current):
     """One sport switcher for every page, so adding a sport is a one-line change."""
     return ('<nav class="sport" aria-label="Sport">' + "".join(
         f'<a href="{h}"{" aria-current=\"page\"" if k == current else ""}>{t}</a>' for k, h, t in NAV) + "</nav>")
+ICON = {"today": "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", "nfl": "M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM9 15l6-6M10 10l1 1M13 13l1 1",
+        "nba": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3v18M5.5 5.5c3 3 3 10 0 13M18.5 5.5c-3 3-3 10 0 13",
+        "nhl": "M4 4l7 12M20 4l-7 12M8 18h8a2 2 0 0 1 0 0", "more": "M5 12h.01M12 12h.01M19 12h.01"}
+
+
+def tabbar(current):
+    """Phone-only bottom tab bar (the pill row at the top is for wider screens). More opens CFB, CBB and the records."""
+    tab = lambda k, h, t: (f'<a href="{h}"{" aria-current=\"page\"" if k == current else ""}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                           f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{ICON[k]}"/></svg>{t}</a>')
+    more = current in ("cfb", "cbb", "record")
+    return ('<nav class="tabbar" aria-label="Sections">' + tab("today", "./", "Today") + tab("nfl", "nfl.html", "NFL") + tab("nba", "nba.html", "NBA") + tab("nhl", "nhl.html", "NHL")
+            + f'<details class="tbmore"><summary{" class=\"on\"" if more else ""}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="{ICON["more"]}"/></svg>More</summary>'
+            '<div class="tbpop"><a href="record.html#mine">My record</a><a href="record.html">Overlay track record</a><a href="cfb.html">College football</a><a href="cbb.html">College basketball</a><a href="nfl.html#pickem">NFL pick\'em</a></div></details></nav>')
+
+
 HEAD = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         '<meta name="theme-color" content="#0e141b">\n<link rel="manifest" href="manifest.webmanifest">\n'
@@ -60,7 +75,7 @@ def build(name, out=None):
     shared = "" if name == "nfl" else "\n".join(re.findall(r"<style>.*?</style>", rd("body.part"), re.S))
     body = re.sub(r'<nav class="sport".*?</nav>', lambda m: nav(name), rd(part), count=1, flags=re.S).replace("__DATA__", data).replace("__CALIB__", calib()).replace("__PAGE__", name)
     body = re.sub(r"</header>", lambda m: m.group(0) + fresh(name, data_f), body, count=1)
-    page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + shared + body + rd("polish.part") + SW  # polish last so it wins
+    page = HEAD + f"<title>{title}</title>\n" + FONTS + rd("style.part") + shared + body + rd("polish.part") + tabbar(name) + SW  # polish last so it wins
     out = out or os.path.join(here, default_out)
     open(out, "w").write(page)
     print("wrote", out, len(page))

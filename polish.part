@@ -57,4 +57,22 @@ tr.click:hover .plink,.pcard:hover .plink,.pickrow:hover .plink{color:var(--acce
 .chip{font-size:11.5px}
 select,input[type=range]{border-radius:8px}
 .quick a,.gtabs button{font-weight:600}
+
+/* phone tab bar */
+nav.tabbar{display:none}
+@media (max-width:720px){
+  nav.sport{display:none}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  nav.tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--surface) 92%,transparent);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+  nav.tabbar>a,nav.tabbar summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;font:600 11px var(--body);color:var(--muted);text-decoration:none;list-style:none;cursor:pointer}
+  nav.tabbar summary::-webkit-details-marker{display:none}
+  nav.tabbar>a[aria-current="page"],nav.tabbar summary.on{color:var(--accent)}
+  .tbmore{position:relative}
+  .tbpop{position:absolute;right:4px;bottom:58px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
+  .tbpop a{padding:12px 12px;border-radius:10px;color:var(--fg);text-decoration:none;font-size:15px;font-weight:500}.tbpop a:hover{background:var(--raised)}
+  #draftbar{bottom:calc(82px + env(safe-area-inset-bottom))!important}
+  body:has(.tbmore[open]) #draftbar{display:none}
+  .sumc b{font-size:18px!important}.sumc em{font-size:11.5px}
+}
 </style>

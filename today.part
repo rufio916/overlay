@@ -79,6 +79,7 @@ html{scroll-behavior:smooth}
 .pkconf{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--raised);color:var(--muted)}.pkconf.s{background:var(--accent-soft);color:var(--accent)}.pkconf.l{color:var(--fg)}
 .gbwhy summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent)}.gbcat{margin-top:8px;font-size:13px}.gbcat>b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .gbr{display:flex;gap:6px;align-items:baseline;line-height:1.35;margin:3px 0}.pkside{flex:none;font-family:var(--mono);font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+.linkb.acc{margin:0 6px 0 auto;color:var(--accent);font-weight:600;font-size:13.5px}
 .bbhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.bbhead h3{margin:0}
 .info{all:unset;cursor:pointer;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:600 12px var(--mono);color:var(--muted)}
 .info:hover{color:var(--fg);border-color:var(--fg)}
@@ -135,6 +136,57 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .sumcard{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 14px}
 .sumc{background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.sumc span{font-size:12px;color:var(--muted);font-weight:600}
 .sumc b{font:700 22px var(--mono)}.sumc b.up{color:var(--pos)}.sumc b.down{color:var(--neg)}.sumc em{font-style:normal;font-size:12px;color:var(--muted)}
+.bblist{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.bbcard{all:unset;box-sizing:border-box;display:block;width:100%;background:var(--raised);border-radius:16px;padding:14px;cursor:pointer;color:var(--fg)}
+.bbcard:hover{outline:1px solid var(--line)}.bbcard:focus-visible{outline:2px solid var(--accent)}
+.bbtop{display:flex;gap:12px;align-items:flex-start}.bbtop .bbmain{display:flex;flex-direction:column;gap:3px}
+.bbtop .bbtitle{font-size:15.5px}.bbtop .bbsub{display:flex;align-items:center;gap:6px;white-space:normal}
+.bbtop .bbpic{width:44px;height:44px}.bbtop .bbpic .hs{width:44px;height:44px}
+.bbfoot2{display:flex;align-items:flex-end;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.bbfoot2 b{color:var(--fg);font-family:var(--mono)}
+.minib{margin-left:auto;display:flex;align-items:flex-end;gap:3px;height:24px}.minib i{display:block;width:5px;border-radius:2px}
+.bbpic.big{width:60px;height:60px}.bbpic.big .hs{width:60px;height:60px}
+.pksheet{max-height:92vh}.pkhero{display:flex;gap:14px;align-items:center;margin:6px 0 12px}.pkhero h3{margin:0 0 6px;font-size:20px}
+.pkcard{background:var(--raised);border-radius:14px;padding:14px;margin-bottom:10px}.pkh{font-weight:600;font-size:14px;margin-bottom:10px}
+.pkline{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}.pkline b{color:var(--fg);font-family:var(--mono)}
+.pkchart{position:relative;height:160px;display:flex;align-items:flex-end;gap:5px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.pkbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;position:relative;z-index:1;height:100%}
+.pkbar i{display:block;width:100%;border-radius:4px 4px 0 0}.pkbar em{font:600 11px var(--mono);font-style:normal}
+.pkbar small{position:absolute;bottom:-16px;font-size:9.5px;color:var(--muted);white-space:nowrap}
+.pkdash{position:absolute;left:0;right:0;border-top:2px dashed var(--accent);margin-bottom:16px;z-index:2;pointer-events:none}.pkdash span{position:absolute;right:0;top:-9px;border-radius:4px;font:700 10px var(--mono);color:var(--accent);background:var(--raised);padding:0 3px}
+.pkm{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;margin-bottom:8px;font-size:12.5px;color:var(--muted)}
+.pkm>div{height:8px;border-radius:4px;background:var(--surface);overflow:hidden}.pkm i{display:block;height:8px;border-radius:4px}.pkm b{font-family:var(--mono);color:var(--fg);text-align:right}
+.pkbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.pkbtns .btn{display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;font-size:15px}
+#pksheet{position:fixed;inset:0;z-index:50}
+.slsheet h3{font-size:20px}.slcard{background:var(--raised);border-radius:14px;padding:4px 12px}
+.slleg{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.slleg:last-child{border-bottom:0}
+.slleg .bbpic{width:36px;height:36px;flex:none}.slleg .bbpic .hs{width:36px;height:36px}.ini{font-size:12px;font-weight:700;color:var(--muted)}
+.slmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.slmain b{font-size:14px;font-weight:600}.slpct{font:700 14px var(--mono)}
+.slcor{padding:10px 0;font-size:12.5px;color:var(--pos)}.slcor.warn{color:var(--warn)}.slcor.bad{color:var(--neg)}
+.slmodes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.slmodes button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.slmodes button b{font-size:14px}.slmodes button span{font-size:12px;color:var(--muted)}.slmodes button[aria-pressed="true"]{border-color:var(--accent);background:var(--raised)}.slmodes button:disabled{opacity:.45;cursor:default}
+.slins{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.dsheet .slins label{align-items:flex-start;background:var(--raised);border-radius:12px;padding:8px 12px;font-size:11.5px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.slins label>span{display:flex;align-items:baseline;gap:3px}.dsheet .slins input{all:unset;width:4.5ch;font:700 22px var(--mono);color:var(--fg)}.slins em{font:700 16px var(--mono);font-style:normal;color:var(--muted)}
+.slins.sm{margin:0 0 10px}.dsheet .slins.sm input{font-size:17px;width:4.5ch}
+.slv{margin-top:10px;border-radius:14px;padding:12px 14px;background:var(--raised)}.slv.up{background:var(--pos-soft)}.slv.down{background:var(--neg-soft)}
+.slvtop{display:flex;justify-content:space-between;align-items:baseline}.slvtop b{font-size:16px}.slvtop span{font:700 20px var(--mono)}
+.slv.up .slvtop b{color:var(--pos)}.slv.down .slvtop b{color:var(--neg)}
+.slbar{position:relative;height:10px;border-radius:5px;background:var(--bg);margin:10px 0 6px}.slbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--fg);opacity:.85}
+.slv.up .slbar i{background:var(--pos);opacity:1}.slv.down .slbar i{background:var(--neg);opacity:1}.slbar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
+.slleg2{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.slleg2 b{color:var(--fg)}
+.linkb{all:unset;cursor:pointer;display:block;margin:10px auto 0;font-size:13px;color:var(--muted);padding:8px}
+#mine .bbhead{flex-wrap:wrap}.mhero{margin-top:14px;display:flex;flex-direction:column}.mhero b{font:700 34px var(--mono);letter-spacing:-.02em}
+#mine .up{color:var(--pos)}#mine .down{color:var(--neg)}
+.mchart{width:100%;height:90px;display:block;margin-top:6px}.mcx{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-family:var(--mono)}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.mstats>div{background:var(--raised);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.mstats span{font-size:11.5px;color:var(--muted)}.mstats b{font:700 18px var(--mono)}
+.msec{font-weight:600;font-size:14px;margin:18px 0 8px}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:420px}.mdh{text-align:center;font-size:11px;color:var(--muted)}
+.mday{aspect-ratio:1;border-radius:8px;background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--muted);line-height:1.1}
+.mday em{font:600 10px var(--mono);font-style:normal}.mday.w{background:color-mix(in srgb,var(--pos) calc(var(--a)*70%),var(--raised));color:var(--fg)}
+.mday.l{background:color-mix(in srgb,var(--neg) calc(var(--a)*70%),var(--raised));color:var(--fg)}.mday.now{outline:1.5px solid var(--accent)}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.mrow>div{display:flex;flex-direction:column;gap:2px}.mrow>b{font-family:var(--mono)}
 </style>
 <header class="top">
   <div class="topin">
@@ -244,31 +296,40 @@ let BBITEMS=[],DRAFT=[];try{DRAFT=JSON.parse(localStorage.getItem("overlay-draft
 const saveDraft=()=>{try{localStorage.setItem("overlay-draft",JSON.stringify(DRAFT));}catch(e){}};
 const inDraft=k=>DRAFT.some(d=>d.k===k);
 const PP_POWER={2:3,3:6,4:10,5:20,6:37.5},PP_FLEX={3:[3,1],4:[6,1.5],5:[10,2,.4],6:[25,2,.4]};
-function legOf(x){const p=x.prop;return {k:x.k,sp:x.sp,ch:x.chance,kind:p?"prop":"single",label:p?`${x.title} ${p.side} ${p.line} ${SHORTSTAT[p.stat]||p.stat}`:x.title.replace(/ [+-]\d+$/,"").trim(),
+function legOf(x){const p=x.prop;return {k:x.k,sp:x.sp,ch:x.chance,img:x.img||"",g:p?p.game:x.game?x.game.id:"",sub:(x.sub||"").split(" · ").slice(0,2).join(" · "),kind:p?"prop":"single",label:p?`${x.title} ${p.side} ${p.line} ${SHORTSTAT[p.stat]||p.stat}`:x.title.replace(/ [+-]\d+$/,"").trim(),
   ko:x.ko,pay:p?null:x.tier==="Edge"?+dec(x.price).toFixed(2):(x.be===BE.game&&x.chance?Math.ceil(100/x.chance)/100:1.9)};}
 function draftBar(){let el=$("#draftbar");if(!el){el=document.createElement("div");el.id="draftbar";document.body.appendChild(el);}
   if(!DRAFT.length){el.hidden=true;return;}el.hidden=false;
   const np=DRAFT.filter(d=>d.kind==="prop").length,ns=DRAFT.length-np;
-  el.innerHTML=`<button class="dbopen" data-dbopen>${[np?`${np} prop${np>1?"s":""}`:"",ns?`${ns} single${ns>1?"s":""}`:""].filter(Boolean).join(" · ")} <b>Review &amp; save ›</b></button>`;}
+  el.innerHTML=`<button class="dbopen" data-dbopen>${[np?`${np} prop${np>1?"s":""}`:"",ns?`${ns} single${ns>1?"s":""}`:""].filter(Boolean).join(" · ")} <b>Your slip ›</b></button>`;}
 function draftSheet(){const props=DRAFT.filter(d=>d.kind==="prop"),sing=DRAFT.filter(d=>d.kind!=="prop"),n=props.length;
   const unit=(()=>{try{return +localStorage.getItem("overlay-unit")||5;}catch(e){return 5;}})();
-  let h=`<div class="dsback" data-dsclose></div><div class="dsheet" role="dialog" aria-label="Save to My bets"><div class="dshead"><b>Save to My bets</b><button class="x" data-dsclose aria-label="Close">✕</button></div>`;
-  if(n){h+=`<div class="dsgrp"><div class="dslab">PrizePicks entry · ${n} pick${n>1?"s":""}</div>${props.map(d=>`<div class="dsleg"><span>${esc(d.label)}</span><button class="x" data-dsrm="${esc(d.k)}" aria-label="Remove">✕</button></div>`).join("")}
-    ${n<2?`<p class="sub">Add at least one more prop for a PrizePicks entry.</p>`:`<div class="dsrow"><div class="gtabs" style="margin:0"><button data-dsmode="power" aria-selected="${DSMODE==="power"}">Power</button>${n>=3?`<button data-dsmode="flex" aria-selected="${DSMODE==="flex"}">Flex</button>`:""}</div>
-      <label>Pays <input id="dsmult" type="number" step="0.05" min="1" value="${DSMODE==="flex"&&PP_FLEX[n]?PP_FLEX[n][0]:PP_POWER[n]}">x</label><label>Stake $<input id="dsstake" type="number" min="1" step="1" value="${unit}"></label></div>
-      <p class="sub" style="margin:4px 0 0">Set "Pays" to what PrizePicks shows (goblins pay less, demons and boosts more)${DSMODE==="flex"?"; it's the all-correct payout":""}.</p><div id="dsev"></div>`}</div>`;}
-  if(sing.length)h+=`<div class="dsgrp"><div class="dslab">Single picks</div>${sing.map((d,i)=>`<div class="dsleg"><span>${esc(d.label)}</span><label>Pays <input data-dspay="${i}" type="number" step="0.01" min="1" value="${d.pay}">x</label><label>Stake $<input data-dsst="${i}" type="number" min="1" step="1" value="${unit}"></label><button class="x" data-dsrm="${esc(d.k)}" aria-label="Remove">✕</button></div>`).join("")}
-    <p class="sub" style="margin:4px 0 0">Set "Pays" to what PrizePicks or the book shows.</p></div>`;
-  h+=`<div class="dsbtns"><button class="btn primary" data-dssave ${n===1&&!sing.length?"disabled":""}>Save</button><button class="btn" data-dsclear>Clear all</button></div></div>`;
+  if(n<3&&DSMODE==="flex")DSMODE="power";
+  const ini=t=>{t=String(t||"");return esc(/^[A-Z]{2,4}\b/.test(t)?t.split(" ")[0]:t.split(" ").map(w=>w[0]).join("").slice(0,2));};
+  const leg=d=>`<div class="slleg"><span class="bbpic">${d.img?`<img class="hs" src="${esc(d.img)}" alt="" onerror="this.remove()">`:`<span class="ini">${ini(d.label)}</span>`}</span><span class="slmain"><b>${esc(d.label)}</b><span class="sub">${esc(d.sp)}${d.sub?` · ${esc(d.sub)}`:""}</span></span>${d.ch?`<b class="slpct">${pct(d.ch)}</b>`:""}<button class="x" data-dsrm="${esc(d.k)}" aria-label="Remove ${esc(d.label)}">✕</button></div>`;
+  const games={};props.forEach(d=>{if(d.g)games[d.g]=(games[d.g]||0)+1;});const most=Math.max(0,...Object.values(games));
+  let h=`<div class="dsback" data-dsclose></div><div class="dsheet slsheet" role="dialog" aria-label="Your slip"><div class="dshead"><h3 style="margin:0">Your slip <span class="sub">· ${DRAFT.length} pick${DRAFT.length===1?"":"s"}</span></h3><button class="x" data-dsclose aria-label="Close">✕</button></div>`;
+  if(n){h+=`<div class="slcard">${props.map(leg).join("")}${n>=2?`<div class="slcor ${most>2?"bad":most===2?"warn":""}">${most>2?"⚠ 3+ picks from one game: they'll tend to win or lose together":most===2?"Two picks from one game: fine, but they tend to move together":"✓ All different games: no correlation risk"}</div>`:`<p class="sub" style="margin:8px 0 2px">Add at least one more prop for a PrizePicks entry.</p>`}</div>`;
+    if(n>=2){const PT=PP_POWER[n],FT=PP_FLEX[n];
+      h+=`<div class="slmodes"><button data-dsmode="power" aria-pressed="${DSMODE==="power"}"><b>Power</b><span>All ${n} must hit · ${PT}x</span></button>${FT?`<button data-dsmode="flex" aria-pressed="${DSMODE==="flex"}"><b>Flex</b><span>${n} of ${n}: ${FT[0]}x · ${n-1} of ${n}: ${FT[1]}x</span></button>`:`<button disabled><b>Flex</b><span>3+ picks</span></button>`}</div>
+      <div class="slins"><label>PrizePicks pays<span><input id="dsmult" type="number" step="0.05" min="1" value="${DSMODE==="flex"&&FT?FT[0]:PT}" inputmode="decimal"><em>x</em></span></label><label>Stake · 1 unit<span><em>$</em><input id="dsstake" type="number" min="1" step="1" value="${unit}" inputmode="decimal"></span></label></div>
+      <p class="sub" style="margin:4px 2px 0;font-size:12px">Set the payout to what PrizePicks shows: goblins pay less, demons and boosts more.</p><div id="dsev"></div>`;}}
+  if(sing.length)h+=`<div class="dslab" style="margin-top:14px">Single picks</div><div class="slcard">${sing.map((d,i)=>`${leg(d)}<div class="slins sm"><label>Pays<span><input data-dspay="${i}" type="number" step="0.01" min="1" value="${d.pay}" inputmode="decimal"><em>x</em></span></label><label>Stake<span><em>$</em><input data-dsst="${i}" type="number" min="1" step="1" value="${unit}" inputmode="decimal"></span></label></div>`).join("")}</div>`;
+  h+=`<div class="pkbtns" style="margin-top:14px"><button class="btn" data-dscopy>Copy picks</button><button class="btn primary" data-dssave ${n===1&&!sing.length?"disabled":""}>Save to My bets</button></div>
+    <button class="linkb" data-dsclear>Clear slip</button></div>`;
   let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}el.innerHTML=h;el.hidden=false;dsEV();}
 // is this entry worth it at the payout PrizePicks shows? (goblin lines pay less, so they need higher hit chances)
 function dsEV(){const el=$("#dsev"),mi=$("#dsmult");if(!el||!mi)return;const props=DRAFT.filter(d=>d.kind==="prop"),ps=props.map(d=>d.ch).filter(c=>c>0),n=ps.length;if(n<2||n!==props.length){el.innerHTML="";return;}
-  const m=+mi.value||0;let ev=0,need;
-  if(DSMODE==="flex"&&PP_FLEX[n]){const T=PP_FLEX[n],sc=m/T[0];const dist=[1];for(const p of ps){const nx=Array(dist.length+1).fill(0);dist.forEach((v,k)=>{nx[k]+=v*(1-p);nx[k+1]+=v*p;});dist.splice(0,dist.length,...nx);}
-    ev=dist[n]*m+(dist[n-1]||0)*T[1]+(T[2]?(dist[n-2]||0)*T[2]:0);need=null;}
-  else{ev=ps.reduce((a,p)=>a*p,1)*m;need=Math.pow(1/m,1/n);}
-  const avg=ps.reduce((a,p)=>a+p,0)/n,good=ev>=1.02,ok=ev>=1;
-  el.innerHTML=`<div class="evbox ${good?"up":ok?"":"down"}"><b>${good?"Worth it":ok?"About break-even":"Not worth it at this payout"}</b> · returns about <b>$${ev.toFixed(2)} per $1</b>${need?` · each pick needs ${Math.round(need*100)}%, yours average ${Math.round(avg*100)}%`:""}</div>`;}
+  const m=+mi.value||0;let ev=0,need,cash;const dist=[1];for(const p of ps){const nx=Array(dist.length+1).fill(0);dist.forEach((v,k)=>{nx[k]+=v*(1-p);nx[k+1]+=v*p;});dist.splice(0,dist.length,...nx);}
+  if(DSMODE==="flex"&&PP_FLEX[n]){const T=PP_FLEX[n];ev=dist[n]*m+(dist[n-1]||0)*T[1]+(T[2]?(dist[n-2]||0)*T[2]:0);
+    let lo=.3,hi=.95;for(let i=0;i<40;i++){const q=(lo+hi)/2,d2=[1];for(let j=0;j<n;j++){const nx=Array(d2.length+1).fill(0);d2.forEach((v,k)=>{nx[k]+=v*(1-q);nx[k+1]+=v*q;});d2.splice(0,d2.length,...nx);}
+      (d2[n]*m+(d2[n-1]||0)*T[1]+(T[2]?(d2[n-2]||0)*T[2]:0))<1?lo=q:hi=q;}need=(lo+hi)/2;
+    const pc=dist[n]+(T[1]>1?dist[n-1]||0:0);cash=`Makes money about ${Math.round(pc*10)} in 10 times.`;}
+  else{ev=dist[n]*m;need=Math.pow(1/m,1/n);const one=1/Math.max(dist[n],1e-6);cash=`All ${n} hit about 1 in ${one<10?one.toFixed(1).replace(/\.0$/,""):Math.round(one)} times.`;}
+  const avg=ps.reduce((a,p)=>a+p,0)/n,good=ev>=1.02,ok=ev>=1,cls=good?"up":ok?"":"down";
+  el.innerHTML=`<div class="slv ${cls}"><div class="slvtop"><b>${good?"Worth it":ok?"About break-even":"Not worth it at this payout"}</b><span>$${ev.toFixed(2)}</span></div><div class="sub">back per $1 on average</div>
+    <div class="slbar"><i style="width:${Math.round(avg*100)}%"></i><s style="left:${Math.round(need*100)}%"></s></div>
+    <div class="slleg2"><span>Your picks average <b>${Math.round(avg*100)}%</b></span><span>Each needs <b>${Math.round(need*100)}%</b></span></div><div class="sub" style="margin-top:4px">${cash}${good?" Keep it to 1 unit.":""}</div></div>`;}
 document.addEventListener("input",e=>{if(e.target.id==="dsmult")dsEV();});
 let DSMODE="power";
 function draftSave(){const props=DRAFT.filter(d=>d.kind==="prop"),sing=DRAFT.filter(d=>d.kind!=="prop");const now=Date.now();let L=0;
@@ -279,12 +340,17 @@ function draftSave(){const props=DRAFT.filter(d=>d.kind==="prop"),sing=DRAFT.fil
   saveBets();DRAFT=props.length===1?props:[];saveDraft();$("#dsheet").hidden=true;renderBets();renderBest();draftBar();toast(`Saved ${L} bet${L>1?"s":""} to My bets`);}
 document.addEventListener("click",e=>{const t=e.target;
   const a=t.closest("[data-add]");if(a){e.preventDefault();const k=a.dataset.add;if(inDraft(k))DRAFT=DRAFT.filter(d=>d.k!==k);else{const x=BBITEMS.find(i=>i.k===k);if(x)DRAFT.push(legOf(x));}
-    saveDraft();a.classList.toggle("on",inDraft(k));a.textContent=inDraft(k)?"✓ In your slip":"+ Add to my bets";draftBar();return;}
+    saveDraft();a.classList.toggle("on",inDraft(k));a.textContent=inDraft(k)?"✓ In your slip":(a.classList.contains("primary")?"+ Add to slip":"+ Add to my bets");draftBar();return;}
   if(t.closest("[data-dbopen]")){draftSheet();return;}
+  // Build my slip: the best live props, one per game, Strong first (up to 5, so it can go Flex)
+  if(t.closest("[data-build]")){if(!DRAFT.length){const seen=new Set(),sc=x=>x.chance-x.be;
+      for(const x of bestItems().filter(x=>x.prop&&!x.result).sort((a,b)=>sc(b)-sc(a))){const g=x.sp+(x.prop.game||x.ko);if(seen.has(g))continue;seen.add(g);DRAFT.push(legOf(x));if(DRAFT.length>=5)break;}
+      if(DRAFT.length>=3)DSMODE="flex";saveDraft();draftBar();renderBest();}draftSheet();return;}
   if(t.closest("[data-dsclose]")){$("#dsheet").hidden=true;return;}
   const rm=t.closest("[data-dsrm]");if(rm){DRAFT=DRAFT.filter(d=>d.k!==rm.dataset.dsrm);saveDraft();draftBar();renderBest();if(DRAFT.length)draftSheet();else $("#dsheet").hidden=true;return;}
   const md=t.closest("[data-dsmode]");if(md){DSMODE=md.dataset.dsmode;draftSheet();return;}
   if(t.closest("[data-dssave]")){draftSave();return;}
+  if(t.closest("[data-dscopy]")){const txt=DRAFT.map(d=>d.label).join("\n");(navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>toast("Picks copied"),()=>toast("Copy not allowed here"));return;}
   if(t.closest("[data-dsclear]")){DRAFT=[];saveDraft();$("#dsheet").hidden=true;draftBar();renderBest();}});
 // ---------- Add bets from a PrizePicks screenshot: read it on this device (Tesseract, free, nothing uploaded),
 // match players and teams to Overlay's picks, then confirm in a review sheet ----------
@@ -371,36 +437,64 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-shot]")){$("#sh
       if(s.status){b.fixed=true;b.result=s.status;b.ret=s.status==="win"?b.stake*b.mult:s.status==="void"?b.stake:0;}  // settled on PrizePicks: keep its result
       BETS.push(b);n++;});
     BETS.forEach(gradeBet);saveBets();$("#dsheet").hidden=true;renderBets();toast(`Saved ${n} bet${n===1?"":"s"} to My bets`);}});
+// ---------- pick breakdown sheet: recent games against the line, how the chance was built, the reasons ----------
+function hitsOf(x){const p=x.prop;if(!p||!p.log||!p.log.length)return null;const L=p.log.filter(g=>g[1]!=null),line=+p.line,less=p.side==="Less";
+  const hit=v=>less?v<line:v>line,cnt=n=>{const s=L.slice(-n);return `${s.filter(g=>hit(g[1])).length}/${s.length}`;};
+  const mx=Math.max(line*2,...L.map(g=>g[1]),1);return {l5:cnt(5),l10:cnt(10),L,line,hit,
+    bars:L.slice(-10).map(g=>({h:Math.max(3,Math.round(g[1]/mx*24)),c:hit(g[1])?"var(--pos)":"var(--neg)"}))};}
+let PKR=10,PKK=null;
+function openPick(k){const x=(BBITEMS||[]).find(i=>i.k===k);if(!x)return;PKK=k;const p=x.prop,tier=x.tier||tierOf(x.chance,x.be),H=hitsOf(x);
+  const pic=x.img?`<img class="hs" src="${esc(x.img)}" alt="" onerror="this.remove()">`:x.logo?logo(x.logo[0],x.logo[1],40):"";
+  let h=`<div class="dsback" data-pkclose></div><div class="dsheet pksheet" role="dialog" aria-label="${esc(x.title)} breakdown"><div class="dshead"><span class="sub">${x.sp} · ${esc(x.sub)}</span><button class="x" data-pkclose aria-label="Close">✕</button></div>
+    <div class="pkhero"><div class="bbpic big">${pic}</div><div style="flex:1;min-width:0"><h3>${esc(x.title)}</h3>${p?`<div class="bbbet"><span class="pick ${p.side==="More"?"more":"less"}">${p.side}</span><b>${p.line} ${esc(p.stat)}</b></div>`:""}</div>
+    <div class="bbr">${x.result?`<span class="res ${x.result}">${x.result}</span>`:x.tier==="Edge"?`<b class="bbpct">+${(x.ev*100).toFixed(1)}%</b>`:`<b class="bbpct" style="font-size:28px">${pct(x.chance)}</b><span class="tier t-${tier}">${tier}</span>`}</div></div>`;
+  if(H){const n=Math.min(PKR,H.L.length),S=H.L.slice(-n),mx=Math.max(H.line*1.7,...S.map(g=>g[1]),1),CH=120,hits=S.filter(g=>H.hit(g[1])).length,avg=S.reduce((s,g)=>s+g[1],0)/S.length;
+    h+=`<div class="pkcard"><div class="gtabs" style="margin:0 0 10px">${[5,10].map(r=>`<button data-pkr="${r}" aria-selected="${PKR===r}">Last ${r}</button>`).join("")}</div>
+      <div class="pkline"><span><b style="color:var(--pos)">${hits} of ${S.length}</b> ${p.side==="Less"?"under":"over"} ${H.line}</span><span>avg <b>${avg.toFixed(1)}</b></span></div>
+      <div class="pkchart" role="img" aria-label="${esc(p.stat)} in the last ${S.length} games against the ${H.line} line"><div class="pkdash" style="bottom:${Math.round(H.line/mx*CH)}px"><span>${H.line}</span></div>
+      ${S.map(g=>`<div class="pkbar"><em>${g[1]}</em><i style="height:${Math.max(4,Math.round(g[1]/mx*CH))}px;background:${H.hit(g[1])?"var(--pos)":"var(--neg)"}"></i><small>${esc(g[0]||"")}</small></div>`).join("")}</div></div>`;}
+  const meter=(lab,v,col)=>v==null?"":`<div class="pkm"><span>${lab}</span><div><i style="width:${Math.round(v*100)}%;background:${col}"></i></div><b>${pct(v)}</b></div>`;
+  if(p&&p.mkt!=null)h+=`<div class="pkcard"><div class="pkh">How we got ${pct(x.chance)}</div>${meter("DraftKings (no fee)",p.mkt,"var(--muted)")}${meter("Overlay model",p.model,"var(--accent)")}${meter("After track record",x.chance,"var(--pos)")}</div>`;
+  else if(p&&p.raw!=null)h+=`<div class="pkcard"><div class="pkh">How we got ${pct(x.chance)}</div>${meter("Sportsbooks (no fee)",p.raw,"var(--muted)")}${meter("After track record",x.chance,"var(--pos)")}</div>`;
+  h+=`<div class="pkcard"><div class="pkh">${x.game?"Full game analysis":"Why"}</div>${WHY(x)}</div>
+    <div class="pkbtns"><button class="btn primary" data-add="${esc(x.k)}">${inDraft(x.k)?"✓ In your slip":"+ Add to slip"}</button><a class="btn" href="${x.href}">${x.prop?"Player page ›":x.game?"Pick'em tab ›":"Matchup ›"}</a></div></div>`;
+  let el=$("#pksheet");if(!el){el=document.createElement("div");el.id="pksheet";document.body.appendChild(el);}el.innerHTML=h;el.hidden=false;}
+let WHY=()=>"";
+document.addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){openPick(o.dataset.open);return;}
+  const r=e.target.closest("[data-pkr]");if(r){PKR=+r.dataset.pkr;openPick(PKK);return;}
+  if(e.target.closest("[data-pkclose]")){$("#pksheet").hidden=true;}});
 let BBF="All",BBALL=false;const BBTOP=10;
 function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),done=all.filter(x=>x.result&&x.result!=="void");
   const score=x=>x.tier==="Edge"?.02+x.ev:x.chance-x.be;live.sort((a,b)=>score(b)-score(a));
-  const sports=["All",...["NFL","NBA","NHL"].filter(s=>all.some(x=>x.sp===s))];if(!sports.includes(BBF))BBF="All";
-  const f=L=>BBF==="All"?L:L.filter(x=>x.sp===BBF);
+  const sports=["All",...["NFL","NBA","NHL"].filter(s=>all.some(x=>x.sp===s)),...(all.some(x=>!x.result&&(x.tier||tierOf(x.chance,x.be))==="Strong")?["Strong"]:[])];if(!sports.includes(BBF))BBF="All";
+  const fb=(L,F)=>F==="All"?L:F==="Strong"?L.filter(x=>(x.tier||tierOf(x.chance,x.be))==="Strong"):L.filter(x=>x.sp===F),f=L=>fb(L,BBF);
   const tagSide=(g,s)=>s?`<span class="pkside">${s==="H"?g.home:s==="A"?g.away:s}</span>`:"";
   const whyHtml=x=>x.game?Object.entries(x.game.R).filter(([,l])=>l.length).map(([c,l])=>`<div class="gbcat"><b>${c}</b>${l.map(r=>`<div class="gbr">${tagSide(x.game,r.side)}<span>${esc(r.txt)}${r.pts>=.05?` <em class="sub">(${r.pts.toFixed(1)} pt)</em>`:""}</span></div>`).join("")}</div>`).join("")
     :`<ul class="bbwl">${x.why.filter(Boolean).map(w=>`<li>${w}</li>`).join("")}</ul>`;
+  // card per pick: the bet, chance and tier, plus how the player did against this line lately; tap opens the breakdown
   const row=x=>{const tier=x.tier||tierOf(x.chance,x.be);const p=x.prop;
     const pic=x.img?`<img class="hs" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">`:x.logo?logo(x.logo[0],x.logo[1],30):`<span class="bbdot"></span>`;
-    // team picks: PrizePicks pays a crowd-set multiplier, so show the lowest payout that's still worth it (chance x payout > 1)
     const minPay=x.be===BE.game&&x.chance?Math.ceil(100/x.chance)/100:null;
-    const bet=p?`<span class="pick ${p.side==="More"?"more":"less"}">${p.side}</span><b>${p.line} ${esc(SHORTSTAT[p.stat]||p.stat)}</b>`
-      :minPay&&!x.result?`<span class="minpay">Worth it at <b>${minPay.toFixed(2)}x</b> or more</span>`:"";
-    const right=x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:x.final?`<span class="tag">${esc(x.final)}</span>`:""}`
+    const bet=p?`<span class="pick ${p.side==="More"?"more":"less"}">${p.side}</span><b>${p.line} ${esc(SHORTSTAT[p.stat]||p.stat)}</b>`:"";
+    const right=x.result?`<span class="res ${x.result}">${x.result}</span>${x.actual!=null?`<span class="tag">had ${x.actual}</span>`:""}`
       :x.tier==="Edge"?`<b class="bbpct">+${(x.ev*100).toFixed(1)}%</b><span class="tier t-Edge">Edge</span>`:`<b class="bbpct">${pct(x.chance)}</b>${x.hist?`<span class="histlab">hit rate</span>`:""}<span class="tier t-${tier}">${tier}</span>`;
-    return `<details class="bb"><summary><div class="bbpic">${pic}</div><div class="bbmain"><div class="bbtitle"><span class="bbsp">${x.sp}</span>${esc(x.title)}</div>${bet?`<div class="bbbet">${bet}</div>`:""}<div class="bbsub">${esc(x.sub)}</div></div><div class="bbr">${right}</div></summary>
-      <div class="bbwhy"><button class="addb${inDraft(x.k)?" on":""}" data-add="${esc(x.k)}">${inDraft(x.k)?"✓ In your slip":"+ Add to my bets"}</button>${whyHtml(x)}<a class="bblink" href="${x.href}">${linkTxt(x)}</a></div></details>`;};
+    const H=hitsOf(x);let foot="";
+    if(H)foot=`<div class="bbfoot2"><span>L5 <b>${H.l5}</b></span><span>L10 <b>${H.l10}</b></span>${p.avg!=null?`<span>Avg <b>${(+p.avg).toFixed(1)}</b></span>`:""}<span class="minib" aria-hidden="true">${H.bars.map(b=>`<i style="height:${b.h}px;background:${b.c}"></i>`).join("")}</span></div>`;
+    else if(minPay&&!x.result)foot=`<div class="bbfoot2"><span>Worth it at <b>${minPay.toFixed(2)}x</b> or more on PrizePicks</span></div>`;
+    else if(x.final)foot=`<div class="bbfoot2"><span>${esc(x.final)}</span></div>`;
+    return `<button class="bbcard" data-open="${esc(x.k)}"><span class="bbtop"><span class="bbpic">${pic}</span><span class="bbmain"><span class="bbtitle">${esc(x.title)}</span><span class="bbsub"><span class="bbsp">${x.sp}</span>${esc(x.sub)}</span>${bet?`<span class="bbbet">${bet}</span>`:""}</span><span class="bbr">${right}</span></span>${foot}</button>`;};
   const wx=(D.nflPicks||[]).filter(g=>g.wx&&new Date(g.kickoff)>Date.now()&&new Date(g.kickoff)<Date.now()+36*3600e3);
-  let h=`<div class="bbhead"><h3>Today's best bets</h3><button class="info" data-info="bbinfo" aria-label="How these are picked">i</button></div>
+  let h=`<div class="bbhead"><h3>Today's best bets</h3>${live.some(x=>x.prop)?`<button class="linkb acc" data-build>${DRAFT.length?"Open my slip ›":"Build my slip ›"}</button>`:""}<button class="info" data-info="bbinfo" aria-label="How these are picked">i</button></div>
     <div class="infobox" id="bbinfo" hidden><p><b>Player props</b> are PrizePicks More/Less picks; they need about 54% to beat a 6-pick Flex. <b>Game bets</b> (spreads and totals) are at a sportsbook at -110 and need 52.4%. <b>Price edges</b> are sportsbook prices better than the fair price; they're usually long shots.</p>
       <p><b>Team picks on PrizePicks</b> pay whatever the crowd sets, so each one shows the lowest payout that's still worth taking (our chance × payout above 1). If PrizePicks shows that multiplier or higher, it's a good price; lower, skip it. NBA game leans show their past hit rate, since the model doesn't give each game its own chance.</p>
       <p>Each % is Overlay's chance after adjusting for its own track record, so it's meant to be honest, not hopeful. Strong = well above break-even, Good = above, Lean = just above. Tap any pick for the reasons.</p></div>
-    <div class="gtabs bbf">${sports.map(s=>`<button data-bbf="${s}" aria-selected="${s===BBF}">${s}${s!=="All"?`<span class="n">${live.filter(x=>x.sp===s).length}</span>`:""}</button>`).join("")}</div>`;
+    <div class="gtabs bbf">${sports.map(s=>`<button data-bbf="${s}" aria-selected="${s===BBF}">${s}${s!=="All"?`<span class="n">${fb(live,s).length}</span>`:""}</button>`).join("")}</div>`;
   if(wx.length&&(BBF==="All"||BBF==="NFL"))h+=`<details class="wxline"><summary>☂ Weather in ${wx.length} NFL game${wx.length>1?"s":""}</summary>${wx.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Passing and receiving overs in these games are marked down.</div></details>`;
   const L=f(live),Dn=f(done);
-  h+=L.length?L.slice(0,BBALL?L.length:BBTOP).map(row).join("")+(L.length>BBTOP&&!BBALL?`<button class="bbmore" data-bbmore>Show ${L.length-BBTOP} more</button>`:""):`<p class="sub" style="padding:10px 0">${all.length?"Nothing left for today.":"No picks yet. NBA and NHL props show up after the morning refresh; NFL picks after the Thursday and Sunday morning line pulls."}</p>`;
-  if(Dn.length){const w=Dn.filter(x=>x.result==="win").length,l=Dn.filter(x=>x.result==="loss").length;h+=`<details class="bbdone"><summary>Earlier today · <b>${w}-${l}</b></summary>${Dn.map(row).join("")}</details>`;}
+  h+=L.length?`<div class="bblist">${L.slice(0,BBALL?L.length:BBTOP).map(row).join("")}</div>`+(L.length>BBTOP&&!BBALL?`<button class="bbmore" data-bbmore>Show ${L.length-BBTOP} more</button>`:""):`<p class="sub" style="padding:10px 0">${all.length?"Nothing left for today.":"No picks yet. NBA and NHL props show up after the morning refresh; NFL picks after the Thursday and Sunday morning line pulls."}</p>`;
+  if(Dn.length){const w=Dn.filter(x=>x.result==="win").length,l=Dn.filter(x=>x.result==="loss").length;h+=`<details class="bbdone"><summary>Earlier today · <b>${w}-${l}</b></summary><div class="bblist">${Dn.map(row).join("")}</div></details>`;}
   h+=`<p class="bbfoot"><a href="record.html">Track record ›</a><span>Updated ${ago(D.generated)}</span></p>`;
-  $("#best").innerHTML=h;BBITEMS=all;}
+  $("#best").innerHTML=h;BBITEMS=all;WHY=whyHtml;}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bbf]");if(b){BBF=b.dataset.bbf;BBALL=false;renderBest();}
   if(e.target.closest("[data-bbmore]")){BBALL=true;renderBest();}
   const i=e.target.closest("[data-info]");if(i){const el=document.getElementById(i.dataset.info);if(el)el.hidden=!el.hidden;}});
@@ -412,7 +506,7 @@ function renderSum(){const el=$("#daysum");if(!el)return;const y=D.yday||{},yw=(
   const mw=mine.filter(b=>b.result==="win").length,mpl=mine.reduce((s,b)=>s+(b.ret||0)-(+b.stake||0),0);
   const cell=(lab,big,sub,cls="")=>`<div class="sumc"><span>${lab}</span><b class="${cls}">${big}</b>${sub?`<em>${sub}</em>`:""}</div>`;
   el.innerHTML=`<div class="sumcard">${cell("Yesterday",yw+yl?`${yw}-${yl}`:"–",yw+yl?`${pct(yw/(yw+yl))} · props ${y.props[0]}-${y.props[1]}, games ${y.games[0]}-${y.games[1]}`:"no graded picks",yw+yl?(yw/(yw+yl)>=.542?"up":"down"):"")}
-    ${mine.length?cell("Your bets yesterday",`${mpl>=0?"+":"−"}$${Math.abs(mpl).toFixed(2)}`,`${mw}-${mine.length-mw}`,mpl>=0?"up":"down"):""}
+    ${mine.length?cell("Your bets",`${mpl>=0?"+":"−"}$${Math.abs(mpl).toFixed(2)}`,`${mw}-${mine.length-mw}`,mpl>=0?"up":"down"):""}
     ${cell("Today",`${live.length} pick${live.length===1?"":"s"}`,strong?`${strong} Strong`:"none Strong yet")}</div>`;}
 
 // ---------- NBA games + leans ----------
@@ -488,7 +582,7 @@ async function syncNow(){if(!SYNC.tok||SYNC.busy)return;SYNC.busy=true;try{const
     if(Array.isArray(remote))remote={bets:remote,del:[]};mergeBets(remote);BETS.forEach(gradeBet);
     try{localStorage.setItem("overlay-bets",JSON.stringify(BETS));localStorage.setItem("overlay-bets-del",JSON.stringify(DEL));}catch(e){}
     await GH("/gists/"+id,{method:"PATCH",body:JSON.stringify({files:{"overlay-bets.json":{content:JSON.stringify({bets:BETS,del:DEL})}}})});
-    SYNC.at=new Date();SYNC.err=null;}catch(e){SYNC.err=e.message;}SYNC.busy=false;if(PAGE==="today")renderBets();}
+    SYNC.at=new Date();SYNC.err=null;}catch(e){SYNC.err=e.message;}SYNC.busy=false;if(PAGE==="today")renderBets();if(PAGE==="record")renderMine();}
 let SYNCT=null;function syncSoon(){if(!SYNC.tok)return;clearTimeout(SYNCT);SYNCT=setTimeout(syncNow,1200);}
 function syncSheet(){let el=$("#dsheet");if(!el){el=document.createElement("div");el.id="dsheet";document.body.appendChild(el);}
   el.innerHTML=`<div class="dsback" data-dsclose></div><div class="dsheet"><div class="dshead"><b>Back up My bets</b><button class="x" data-dsclose aria-label="Close">✕</button></div>
@@ -533,7 +627,7 @@ function gradeBet(b){if(b.result)return;if(b.kind==="pp"||b.kind==="single")retu
   const live=b.legs.filter(l=>l.res==="win");if(!live.length){b.result="void";b.ret=b.stake;return;}
   if(b.kind==="parlay"){b.result="win";b.ret=b.stake*live.reduce((s,l)=>s*dec(l.odds),1);}
   else{const POWER={2:3,3:5,4:10,5:20,6:37.5};const m=live.length===b.legs.length?(b.mult||POWER[live.length]):POWER[live.length]||1;b.result="win";b.ret=b.stake*m;}}
-BETS.forEach(gradeBet);saveBets();if(SYNC.tok&&PAGE==="today")setTimeout(syncNow,300);
+BETS.forEach(gradeBet);saveBets();if(SYNC.tok&&(PAGE==="today"||PAGE==="record"))setTimeout(syncNow,300);
 function renderBets(){let h=`<h3 id="mybets-h">My bets <span class="sub">${SYNC.tok?"Backed up to your GitHub":"Saved on this device"}, graded automatically</span></h3><div class="shotrow">`+'<button class="addb syncb" data-sync>'+(SYNC.tok?(SYNC.err?"⚠ Backup":"☁ Backed up"):"☁ Back up")+'</button>'+'<button class="addb" data-paste>📋 Paste screenshot</button><button class="addb" data-shot>📷 From photos</button><input type="file" id="shotin" accept="image/*" multiple hidden></div>';
   if(!BETS.length){h+='<p class="sub">Nothing saved yet. Tap a pick in Today\'s best bets, then <b>+ Add to my bets</b>. Overlay grades it after the games.</p>';$("#mybets").innerHTML=h;return;}
   const done=BETS.filter(b=>b.result&&b.result!=="void");const w=done.filter(b=>b.result==="win").length;const staked=done.reduce((s,b)=>s+(+b.stake||0),0),ret=done.reduce((s,b)=>s+(b.ret||0),0);
@@ -560,9 +654,45 @@ document.addEventListener("click",e=>{const ed=e.target.closest("[data-editbet]"
     if(b.fixed)b.ret=b.result==="win"?b.stake*b.mult:b.result==="void"?b.stake:0;else{if(b.result){b.result=null;b.ret=undefined;}gradeBet(b);}saveBets();}EDITING=null;renderBets();toast("Updated");return;}});
 document.addEventListener("click",e=>{const d=e.target.closest("[data-delbet]");if(d){BETS=BETS.filter(b=>String(b.id)!==d.dataset.delbet);DEL.push(d.dataset.delbet);saveBets();renderBets();toast("Deleted");}});
 
+// ---------- My record (record page): your own saved bets: profit over time, a calendar of days, and what's working by bet type ----------
+let MPER="all";
+function renderMine(){let el=$("#mine");if(!el){el=document.createElement("div");el.className="panel";el.id="mine";$("#record").before(el);}
+  const day=b=>new Date(b.created).toLocaleDateString("en-CA"),today=new Date().toLocaleDateString("en-CA");
+  const S=BETS.filter(b=>b.result&&b.result!=="void"&&b.stake>0).sort((a,b)=>new Date(a.created)-new Date(b.created));
+  if(!S.length){el.innerHTML=`<h3 id="mine-h">My record</h3><p class="sub">Your settled bets show up here once you save them from the Today page (or import screenshots of your PrizePicks entries).</p>`;return;}
+  const cut=MPER==="week"?new Date(Date.now()-6*864e5).toLocaleDateString("en-CA"):MPER==="month"?today.slice(0,8)+"01":"0";
+  const P=S.filter(b=>day(b)>=cut),pl=b=>(b.ret||0)-b.stake,sum=L=>L.reduce((s,b)=>s+pl(b),0),st=L=>L.reduce((s,b)=>s+b.stake,0);
+  const W=P.filter(b=>pl(b)>0).length,Lo=P.filter(b=>pl(b)<0).length,prof=sum(P),stk=st(P);
+  const money=v=>`${v>=0?"+":"−"}$${Math.abs(v).toFixed(2)}`,cls=v=>v>0?"up":v<0?"down":"";
+  // cumulative profit by day
+  const days=[...new Set(P.map(day))];let run=0;const pts=days.map(d=>run+=sum(P.filter(b=>day(b)===d)));
+  let chart="";if(pts.length>=2){const Wd=320,Hd=90,lo=Math.min(0,...pts),hi=Math.max(0,...pts),rg=hi-lo||1,X=i=>i/(pts.length-1)*Wd,Y=v=>Hd-4-(v-lo)/rg*(Hd-8);
+    const line=pts.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""),col=prof>=0?"var(--pos)":"var(--neg)";
+    chart=`<svg class="mchart" viewBox="0 0 ${Wd} ${Hd}" preserveAspectRatio="none" role="img" aria-label="Running profit by day"><line x1="0" x2="${Wd}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="3 3"/>
+      <path d="${line}L${Wd},${Y(0)}L0,${Y(0)}Z" fill="${col}" opacity=".12"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+      <div class="mcx"><span>${new Date(days[0]+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span><span>${new Date(days.at(-1)+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>`;}
+  // calendar for the month of the latest bet (or this month)
+  const ref=MPER==="all"?day(S.at(-1)):today,y=+ref.slice(0,4),m=+ref.slice(5,7)-1,first=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate();
+  const dayPL={};S.forEach(b=>{const d=day(b);if(d.startsWith(ref.slice(0,7)))dayPL[d]=(dayPL[d]||0)+pl(b);});const mx=Math.max(1,...Object.values(dayPL).map(Math.abs));
+  let cal=["S","M","T","W","T","F","S"].map(d=>`<span class="mdh">${d}</span>`).join("")+"<span></span>".repeat(first);
+  for(let d=1;d<=nd;d++){const k=`${ref.slice(0,7)}-${String(d).padStart(2,"0")}`,v=dayPL[k];const a=v==null?0:.25+.75*Math.abs(v)/mx;
+    cal+=`<span class="mday${v==null?"":v>=0?" w":" l"}${k===today?" now":""}" style="${v==null?"":`--a:${a.toFixed(2)}`}" title="${v==null?"":money(v)}">${d}${v!=null?`<em>${Math.abs(v)>=10?Math.round(v):v.toFixed(0)}</em>`:""}</span>`;}
+  // by type
+  const typ=b=>b.kind==="single"?"Team & single picks":b.kind==="parlay"?"Sportsbook parlays":b.mode==="flex"?"PrizePicks Flex":"PrizePicks Power";
+  const groups={};P.forEach(b=>(groups[typ(b)]=groups[typ(b)]||[]).push(b));
+  const rows=Object.entries(groups).sort((a,b)=>sum(b[1])-sum(a[1])).map(([k,L])=>{const w=L.filter(b=>pl(b)>0).length,s=sum(L);
+    return `<div class="mrow"><div><b>${k}</b><span class="sub">${w}-${L.filter(b=>pl(b)<0).length} · $${st(L).toFixed(0)} staked</span></div><b class="${cls(s)}">${money(s)}</b></div>`;}).join("");
+  el.innerHTML=`<div class="bbhead"><h3 id="mine-h">My record</h3><div class="gtabs" style="margin:0">${[["week","Week"],["month","Month"],["all","All time"]].map(([k,t])=>`<button data-mper="${k}" aria-selected="${MPER===k}">${t}</button>`).join("")}</div></div>
+    ${P.length?`<div class="mhero"><span class="sub">Profit</span><b class="${cls(prof)}">${money(prof)}</b></div>${chart}
+    <div class="mstats"><div><span>Record</span><b>${W}-${Lo}</b></div><div><span>Staked</span><b>$${stk.toFixed(0)}</b></div><div><span>Return</span><b class="${cls(prof)}">${stk?(prof>=0?"+":"")+Math.round(prof/stk*100):0}%</b></div></div>`
+    :`<p class="sub">No settled bets in this period.</p>`}
+    <div class="msec">${new Date(y,m,15).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</div><div class="mcal">${cal}</div>
+    ${rows?`<div class="msec">By bet type</div>${rows}`:""}
+    <p class="sub" style="margin-top:10px">From the bets you've saved on this device${SYNC.tok?" and your backup":""}. Add or edit them on the <a href="./#mybets">Today page</a>.</p>`;}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mper]");if(b){MPER=b.dataset.mper;renderMine();}});
 // ---------- Overlay's own record (its own page: record.html) ----------
 if(PAGE==="record"){$(".tgrid").remove();$(".quick").remove();$("#record").hidden=false;$("#ttitle").textContent="Track record";
-  $("#tlede").textContent="Every pick is logged before the game starts and graded after. Nothing is deleted or re-picked after the fact.";}
+  $("#tlede").textContent="Your own bets first, then Overlay's: every pick is logged before the game starts and graded after.";renderMine();}
 (function(){const T=D.track||{};const nf=T.nfl||{},nb=T.nba||{},np=T.nbaProps||{},top=nf.top||{};const rec=s=>s&&s.n?`${s.w}-${s.l}`:"0-0";const p=s=>s&&s.n?pct(s.pct):"–";
   const tiles=(a,b,c)=>`<div class="rec">${[a,b,c].map(([k,v,col])=>`<div><span>${k}</span><b${col?` style="color:${col}"`:""}>${v}</b></div>`).join("")}</div>`;
   const tone=(s,be)=>s&&s.n>=10?(s.pct>=be?"var(--pos)":"var(--neg)"):"";

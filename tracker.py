@@ -389,7 +389,8 @@ def run(a):
         for pr in p["props"]:
             pc = nfl_price(p, pr, idx) if idx else None
             row = {"sport": "nfl", "name": p["name"], "team": p["team"], "opp": p["opp"], "pos": p["pos"], "stat": pr["stat"], "proj": pr["proj"],
-                   "avg": pr["avg"], "game": g["id"], "week": nfl.get("week"), "kickoff": iso(ko), "img": p.get("img", ""), "status": p.get("status", "")}
+                   "avg": pr["avg"], "game": g["id"], "week": nfl.get("week"), "kickoff": iso(ko), "img": p.get("img", ""), "status": p.get("status", ""),
+                   "log": [[(x.get("o") or "").split(" ")[-1], x.get("v")] for x in (pr.get("log") or [])[-10:]]}
             if pc and pc["fair"] is not None and pc["n"] >= 2:
                 fair = min(.99, max(.01, pc["fair"] + wx_shift(g, pr["stat"])))
                 side = "More" if fair >= .5 else "Less"; ch = max(fair, 1 - fair)
@@ -730,15 +731,22 @@ def run(a):
         nfl_games_out.append({"id": g["id"], "away": g["away"], "home": g["home"], "kickoff": iso(nfl_kickoff(g)), "spread": g.get("spread"), "total": g.get("total"), "pH": round(pH, 3) if pH else None})
     imgs = {p["id"]: p.get("img", "") for p in nba.get("players", [])}
     nimgs = {p["id"]: p.get("img", "") for p in nhl.get("players", [])}
+    # last 10 games of each pick's stat (opponent, value) and the season average, for the charts on Today
+    def logs_of(players, opp_of):
+        return {(pl["id"], pr["stat"]): {"log": [[opp_of(g), g.get("v")] for g in (pr.get("log") or [])[-10:]], "avg": pr.get("avg")}
+                for pl in players for pr in pl.get("props", [])}
+    nba_logs = logs_of(nba.get("players", []), lambda g: (g.get("o") or "").split(" ")[-1])
+    nhl_logs = logs_of(nhl.get("players", []), lambda g: g.get("opp", ""))
+    lg = lambda L, p: L.get((p.get("id"), p.get("stat")), {})
     today = {"generated": iso(t_now), "nflWeek": nfl.get("week"), "nflLinesAt": fetched, "nflEv": sorted([p for p in picks.values() if p["sport"] == "nflev" and p.get("week") == nfl.get("week")], key=lambda p: p["kickoff"]), "nflTop": nfl_top, "nflPicks": nfl_picks, "nflGames": nfl_games_out,
              "nbaGames": nba_day_games, "nbaTop": nba_top, "cfbWeek": cfb.get("week"), "cfbGames": [{x: g[x] for x in ("id", "start", "day", "state", "detail", "neutral", "tv", "pH", "odds", "leans", "model", "scoreH", "scoreA") if x in g}
                  | {"home": {k: g["home"][k] for k in ("abbr", "name", "rank", "logo", "rec")}, "away": {k: g["away"][k] for k in ("abbr", "name", "rank", "logo", "rec")}}
                  for g in cfb.get("games", []) if g["home"].get("rank") or g["away"].get("rank") or g.get("leans")],
-             "nhlPicks": sorted([{**p, "img": nimgs.get(p["id"], "")} for p in picks.values() if p["sport"] == "nhl" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24],
+             "nhlPicks": sorted([{**p, "img": nimgs.get(p["id"], ""), **lg(nhl_logs, p)} for p in picks.values() if p["sport"] == "nhl" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24],
              "nhlGames": [{x: g.get(x) for x in ("id", "start", "day", "state", "detail", "home", "away", "recH", "recA", "scoreH", "scoreA", "odds", "pH", "tv")} for g in nhl.get("games", [])],
              "cbbGames": [{x: g.get(x) for x in ("id", "start", "day", "state", "detail", "neutral", "home", "away", "scoreH", "scoreA", "odds", "pH", "tv", "leans")} for g in cbb.get("games", []) if g["home"].get("rank") or g["away"].get("rank") or g.get("leans")],
              "cbbReady": cbb.get("ready"),
-             "nbaPicks": sorted([{**p, "img": imgs.get(p["id"], "")} for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24], "nbaInjuries": nba_inj_now[:10], "injuryNews": {"nfl": nfl_inj, "nba": nba_inj},
+             "nbaPicks": sorted([{**p, "img": imgs.get(p["id"], ""), **lg(nba_logs, p)} for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and (p.get("result") is None or p.get("day") == t_now.astimezone(ZoneInfo("America/Los_Angeles")).strftime("%Y-%m-%d"))], key=lambda p: p["kickoff"])[:24], "nbaInjuries": nba_inj_now[:10], "injuryNews": {"nfl": nfl_inj, "nba": nba_inj},
              "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL,
              "nflGameBets": nfl_game_bets(picks, nfl, t_now),
              # NBA game leans as tracked (stay listed with their result after the game, unlike the live game list)
