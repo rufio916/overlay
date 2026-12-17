@@ -131,7 +131,18 @@ th.num{text-align:right}
 ul.facts{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 @media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)} .brand{font-size:26px}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}}}
-</style><style>
+</style><script>
+// shared scoreboard-style game card used on every sport page
+const sbSgn=v=>v==null?"":v===0?"PK":v>0?"+"+v:""+v;
+const sbML=(a,b)=>{if(a==null||b==null)return null;const p=x=>x<0?-x/(-x+100):100/(x+100);const A=p(a),B=p(b);return B/(A+B);};  // chance the 2nd side (home) wins, fee removed
+function sbCard(o){const pc=v=>v==null?"":v>.99?">99%":v<.01?"<1%":Math.round(v*100)+"%";
+  const row=(r,p)=>{const score=r.score!=null&&r.score!=="";const right=score?r.score:pc(p);const lead=score?r.won:p!=null&&p>=.5;
+    return `<div class="sbrow${lead?" lead":""}"><span class="sblogo">${r.logo||""}</span><span class="sbt">${r.name}</span><span class="sbrec">${r.rec||""}</span><span class="sbl">${score?"":(r.line??"")}</span><span class="sbp${score?" sc":""}">${right}</span></div>`;};
+  const pH=o.pH,[A,H]=o.rows;if(A.score!=null&&H.score!=null&&A.score!==""){A.won=+A.score>+H.score;H.won=+H.score>+A.score;}
+  return `<button class="game sb" aria-pressed="${o.pressed}" data-g="${o.id}"><div class="sbtop">${o.live?'<span class="sblive">● Live</span>':""}<span>${o.time}</span>${o.total!=null?`<span class="sbou">O/U ${o.total}</span>`:""}</div>
+    ${row(A,pH==null?null:1-pH)}${row(H,pH)}${o.note?`<div class="sbnote">${o.note}</div>`:""}${o.foot?`<div class="sbfoot">${o.foot}</div>`:""}</button>`;}
+</script>
+<style>
 .banner{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--muted);margin-bottom:12px;max-width:80ch}
 .banner b{color:var(--fg)}
 .delta{font-family:var(--mono);font-size:12px}
@@ -427,13 +438,9 @@ function list(){return D.games.filter(g=>(state.cf==="all"||g.home.rank||g.away.
 function renderGames(){const L=list();const days=[...new Set(L.map(g=>g.day))];
   if(!L.length){$("#gamelist").innerHTML='<div class="panel"><p class="sub">No games match. Try "All games".</p></div>';$("#gamedetail").innerHTML="";return;}
   $("#gamelist").innerHTML=days.map(day=>`<div class="daygroup">${new Date(day+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})}</div><div class="gm-cards">`+L.filter(g=>g.day===day).map(g=>{const o=g.odds,fin=g.state==="post",live=g.state==="in";
-    return `<button class="game" aria-pressed="${state.game===g.id}" data-g="${g.id}">
-      <div class="matchup">${logo(g.away)} ${tname(g.away)} ${g.neutral?"vs":"@"} ${logo(g.home)} ${tname(g.home)}</div>
-      <div class="meta"><span>${fin||live?esc(g.detail):when(g.start)}${g.tv?` · ${esc(g.tv)}`:""}</span>${o&&o.spreadH!=null?`<span>${spreadTxt(g)}</span>`:""}${o&&o.total!=null?`<span>O/U ${o.total}</span>`:""}</div>
-      ${fin||live?`<div class="meta"><span><b>${g.away.abbr} ${g.scoreA} · ${g.home.abbr} ${g.scoreH}</b></span></div>`:g.pH!=null?`<div class="meta"><span>${g.pH>=.5?g.home.abbr:g.away.abbr} ${Math.max(g.pH,1-g.pH)>.99?">99%":pct(Math.max(g.pH,1-g.pH))} to win</span></div>`:`<div class="meta"><span>Lines not posted</span></div>`}
-      ${g.wx&&g.wx.flag&&!fin?`<div class="envrow"><span class="chip inj" title="Kickoff forecast">${esc(g.wx.flag)}</span></div>`:""}
-      ${g.leans.length&&!fin?`<div class="envrow">${g.leans.map(l=>`<span class="chip">Lean ${l.type==="spread"?`${l.team} ${sgn(l.line)}`:`${l.side} ${l.line}`}</span>`).join("")}</div>`:""}
-    </button>`;}).join("")+"</div>").join("");
+    return sbCard({id:g.id,pressed:state.game===g.id,live,time:(fin||live?esc(g.detail):when(g.start))+(g.tv?` · ${esc(g.tv)}`:""),total:o&&o.total,pH:fin||live?null:g.pH,
+      rows:[{logo:logo(g.away),name:tname(g.away),line:o&&o.spreadH!=null?sbSgn(-o.spreadH):"",score:fin||live?g.scoreA:null},{logo:logo(g.home),name:tname(g.home),line:o&&o.spreadH!=null?sbSgn(o.spreadH):"",score:fin||live?g.scoreH:null}],
+      note:!fin&&!live&&!o?"Lines not posted yet":"",foot:(g.wx&&g.wx.flag&&!fin?`<span class="chip inj" title="Kickoff forecast">${esc(g.wx.flag)}</span>`:"")+(g.leans.length&&!fin?g.leans.map(l=>`<span class="chip">Lean ${l.type==="spread"?`${l.team} ${sgn(l.line)}`:`${l.side} ${l.line}`}</span>`).join(""):"")});}).join("")+"</div>").join("");
   const g=GAME[state.game];$("#gamedetail").innerHTML=g&&L.includes(g)?detail(g):"";}
 function detail(g){const H=D.teams[g.home.id]||{},A=D.teams[g.away.id]||{},o=g.odds,m=g.model;
   const row=(label,k,hiGood=true,rk)=>{const a=A[k],h=H[k];if(a==null||h==null)return"";const b=hiGood?(a>h?"A":h>a?"H":""):(a<h?"A":h<a?"H":"");
@@ -604,6 +611,32 @@ nav.tabbar{display:none}
   body:has(.tbmore[open]) #draftbar{display:none}
   .sumc b{font-size:18px!important}.sumc em{font-size:11.5px}
 }
+
+/* sport pages: scoreboard game cards */
+.gm-cards{gap:10px}
+.game.sb{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;gap:0}
+.game.sb:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.sbtop{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px;min-width:0}
+.sbtop>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbou{margin-left:auto;font-family:var(--mono);white-space:nowrap}.sblive{color:var(--neg);font-weight:700;white-space:nowrap}
+.sbrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 64px 52px;align-items:center;gap:8px;padding:6px 0;color:var(--muted)}
+.sbrow+.sbrow{border-top:1px solid var(--line)}
+.sblogo{display:flex;align-items:center;justify-content:center;width:28px;height:28px}.sblogo img{width:26px;height:26px;margin:0}
+.sbt{font-weight:600;font-size:16px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbrec{font:12px var(--mono);color:var(--muted)}
+.sbl{font:500 13px var(--mono);text-align:right;color:var(--muted)}
+.sbp{font:600 14px var(--mono);text-align:right}.sbp.sc{font-size:17px}
+.sbrow.lead .sbp{color:var(--fg);font-weight:700}.sbrow.lead .sbp:not(.sc){color:var(--pos)}
+.sbnote{font-size:12px;color:var(--muted);margin-top:6px}
+.sbfoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sbfoot:empty{display:none}
+.trank{font:600 11px var(--mono);color:var(--muted);margin-right:4px}
+/* prop cards on sport pages: match the Today cards */
+.pcard{border-radius:16px;padding:14px}
+.pcard .bigline,.bigline{font-family:var(--body);font-weight:600;font-size:16px;letter-spacing:-.005em}
+.more-link{font-size:13px;font-weight:600}
+.daygroup{font-family:var(--body);font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+/* tighter page headers on sport pages */
+@media (max-width:720px){h2{font-size:24px;margin-top:16px}.lede{font-size:14px;margin-bottom:12px}}
 </style>
 <nav class="tabbar" aria-label="Sections"><a href="./"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</a><a href="nfl.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM9 15l6-6M10 10l1 1M13 13l1 1"/></svg>NFL</a><a href="nba.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3v18M5.5 5.5c3 3 3 10 0 13M18.5 5.5c-3 3-3 10 0 13"/></svg>NBA</a><a href="nhl.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l7 12M20 4l-7 12M8 18h8a2 2 0 0 1 0 0"/></svg>NHL</a><details class="tbmore"><summary class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>More</summary><div class="tbpop"><a href="record.html#mine">My record</a><a href="record.html">Overlay track record</a><a href="cfb.html">College football</a><a href="cbb.html">College basketball</a><a href="nfl.html#pickem">NFL pick'em</a></div></details></nav><script>(function(){const a=document.querySelector("nav.sport [aria-current]");if(a&&a.scrollIntoView)a.scrollIntoView({block:"nearest",inline:"center"});})();</script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});</script>
