@@ -132,6 +132,9 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .shottxt{white-space:pre-wrap;font-size:11px;max-height:40vh;overflow:auto;background:var(--raised);padding:8px;border-radius:8px;color:var(--muted)}
 .dayrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--line);font-size:13.5px}.dayrow span{color:var(--muted);font-size:13px}.synco{padding-left:18px;margin:6px 0;line-height:1.55}.synco a{color:var(--accent)}
 .evbox{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--raised);font-size:13px;color:var(--muted)}.evbox b{color:var(--fg)}.evbox.up{background:var(--pos-soft)}.evbox.up>b:first-child{color:var(--pos)}.evbox.down{background:var(--neg-soft)}.evbox.down>b:first-child{color:var(--neg)}
+.sumcard{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 14px}
+.sumc{background:var(--surface);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.sumc span{font-size:12px;color:var(--muted);font-weight:600}
+.sumc b{font:700 22px var(--mono)}.sumc b.up{color:var(--pos)}.sumc b.down{color:var(--neg)}.sumc em{font-style:normal;font-size:12px;color:var(--muted)}
 </style>
 <header class="top">
   <div class="topin">
@@ -145,6 +148,7 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
   <h2 id="ttitle">Today</h2>
   <p class="lede" id="tlede"></p>
   <div class="quick"><a href="nfl.html?tab=pickem">Pick'em</a><a href="nfl.html?tab=fantasy">Fantasy</a><a href="record.html">Track record</a></div>
+  <div id="daysum"></div>
   <div class="tgrid">
     <div class="tsec">
       <div class="panel" id="best"></div>
@@ -400,7 +404,16 @@ function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bbf]");if(b){BBF=b.dataset.bbf;BBALL=false;renderBest();}
   if(e.target.closest("[data-bbmore]")){BBALL=true;renderBest();}
   const i=e.target.closest("[data-info]");if(i){const el=document.getElementById(i.dataset.info);if(el)el.hidden=!el.hidden;}});
-if(PAGE==="today"){renderBest();setTimeout(draftBar,0);}
+if(PAGE==="today"){renderBest();setTimeout(draftBar,0);setTimeout(renderSum,0);}
+// ---------- daily summary: how yesterday went, what's on today ----------
+function renderSum(){const el=$("#daysum");if(!el)return;const y=D.yday||{},yw=(y.props?.[0]||0)+(y.games?.[0]||0),yl=(y.props?.[1]||0)+(y.games?.[1]||0);
+  const live=(BBITEMS||[]).filter(x=>!x.result),strong=live.filter(x=>(x.tier||tierOf(x.chance,x.be))==="Strong").length;
+  const yd=y.date,mine=typeof BETS!=="undefined"?BETS.filter(b=>b.result&&b.result!=="void"&&new Date(b.created).toLocaleDateString("en-CA")===yd):[];
+  const mw=mine.filter(b=>b.result==="win").length,mpl=mine.reduce((s,b)=>s+(b.ret||0)-(+b.stake||0),0);
+  const cell=(lab,big,sub,cls="")=>`<div class="sumc"><span>${lab}</span><b class="${cls}">${big}</b>${sub?`<em>${sub}</em>`:""}</div>`;
+  el.innerHTML=`<div class="sumcard">${cell("Yesterday",yw+yl?`${yw}-${yl}`:"–",yw+yl?`${pct(yw/(yw+yl))} · props ${y.props[0]}-${y.props[1]}, games ${y.games[0]}-${y.games[1]}`:"no graded picks",yw+yl?(yw/(yw+yl)>=.542?"up":"down"):"")}
+    ${mine.length?cell("Your bets yesterday",`${mpl>=0?"+":"−"}$${Math.abs(mpl).toFixed(2)}`,`${mw}-${mine.length-mw}`,mpl>=0?"up":"down"):""}
+    ${cell("Today",`${live.length} pick${live.length===1?"":"s"}`,strong?`${strong} Strong`:"none Strong yet")}</div>`;}
 
 // ---------- NBA games + leans ----------
 (function(){const G=D.nbaGames.filter(g=>g.day===todayPT||!nbaToday.length);let h=`<h3>NBA games ${nbaToday.length?"today":"next up"} <span class="sub">Win chance from DraftKings, plus Overlay's spread and total leans</span></h3>`;

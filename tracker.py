@@ -183,6 +183,20 @@ def wx_shift(g, stat):
     return -.04 * s if stat in ("Pass Yds", "Rec Yds", "Receptions") else .02 * s if stat in ("Rush Yds", "Rush Att") else 0.0
 
 
+def yday_summary(picks, t_now):
+    """Record of yesterday's tracked picks (props and game bets), by kickoff date in Pacific time."""
+    d = (t_now.astimezone(PT) - timedelta(days=1)).strftime("%Y-%m-%d")
+    def day(p):
+        try: return datetime.fromisoformat((p.get("kickoff") or "").replace("Z", "+00:00")).astimezone(PT).strftime("%Y-%m-%d")
+        except Exception: return ""
+    out = {"date": d, "props": [0, 0], "games": [0, 0]}
+    for p in picks.values():
+        if p.get("result") not in ("win", "loss") or day(p) != d or p["sport"] in ("cfb", "cbb", "nflev"): continue
+        k = "props" if "stat" in p else "games"
+        out[k][0 if p["result"] == "win" else 1] += 1
+    return out
+
+
 def nfl_game_bets(picks, nfl, t_now):
     """This week's NFL game bets for the Today page: each game with its bets and the full breakdown."""
     wk = nfl.get("week"); out = []
@@ -731,6 +745,8 @@ def run(a):
              "nbaLeans": sorted([{**{x: p.get(x) for x in ("game", "away", "home", "type", "side", "team", "line", "by", "kickoff", "result", "final")}, "k": k}
                                  for k, p in picks.items() if p["sport"] == "nba" and p.get("type") in ("spread", "total")
                                  and (p.get("kickoff") or "") >= iso(t_now - timedelta(hours=30))], key=lambda x: x["kickoff"]),
+             # yesterday's tracked picks (Pacific date of kickoff) for the summary card on Today
+             "yday": yday_summary(picks, t_now),
              # recent graded picks by key, so bets saved from the Today page grade themselves (result, actual stat, final score)
              "graded": {k: [p["result"], p.get("actual"), p.get("final")] for k, p in picks.items()
                         if p.get("result") and (p.get("kickoff") or "") >= iso(t_now - timedelta(days=6))}}
