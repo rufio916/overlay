@@ -486,7 +486,12 @@ def run(a):
     for g in nba_games:
         start = datetime.fromisoformat(g["start"].replace("Z", "+00:00"))
         if start <= t_now or g.get("state") != "pre": continue
-        for l in nba_leans(g, nba):
+        now_l = nba_leans(g, nba)
+        if g.get("odds"):  # a lean the current model no longer makes is dropped before tip-off (like the NFL game bets)
+            for typ in ("spread", "total"):
+                k = f"nba|{g['id']}|{typ}"
+                if k in picks and picks[k].get("result") is None and typ not in {l["type"] for l in now_l}: del picks[k]
+        for l in now_l:
             k = f"nba|{g['id']}|{l['type']}"
             picks[k] = {"sport": "nba", "game": g["id"], "away": g["away"], "home": g["home"], **l, "kickoff": g["start"], "logged": iso(t_now), "result": None}
 
