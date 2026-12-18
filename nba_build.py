@@ -271,8 +271,11 @@ def build(local=None, espn_dir=None):
     # ---- injuries (ESPN) ----
     inj = get_json(f"{ESPN}/injuries", espn_dir, "nba_injuries.json")
     recent = pb[pb.game_date >= pb.game_date.max()] if len(pb) else pb
-    avg_cur = pb.groupby("athlete_display_name").agg(min=("minutes", "mean"), pts=("points", "mean"), n=("minutes", "size"))
-    avg_pri = pb0.groupby("athlete_display_name").agg(min=("minutes", "mean"), pts=("points", "mean"))
+    # per-game value used for injury impact: scoring plus rebounds, assists and defense (a simple box-score "game score")
+    val = lambda df: df.points.fillna(0) + .5 * df.rebounds.fillna(0) + .7 * df.assists.fillna(0) + 1.2 * df.steals.fillna(0) + df.blocks.fillna(0) - .8 * df.turnovers.fillna(0)
+    pb["_val"] = val(pb); pb0["_val"] = val(pb0)
+    avg_cur = pb.groupby("athlete_display_name").agg(min=("minutes", "mean"), pts=("points", "mean"), val=("_val", "mean"), n=("minutes", "size"))
+    avg_pri = pb0.groupby("athlete_display_name").agg(min=("minutes", "mean"), pts=("points", "mean"), val=("_val", "mean"))
     injuries = {}
     for team in inj.get("injuries", []):
         ab = abbr_by_name.get(team.get("displayName"))
@@ -284,7 +287,8 @@ def build(local=None, espn_dir=None):
                 "name": nm, "pos": ((x["athlete"].get("position") or {}).get("abbreviation") or ""), "status": x.get("status", ""),
                 "injury": " ".join(v for v in [det.get("side") if det.get("side") not in (None, "Not Specified") else "", det.get("type"), det.get("detail")] if v).strip(),
                 "returnDate": det.get("returnDate"), "note": x.get("shortComment", "")[:220],
-                "min": r1(src.loc[nm, "min"]) if src is not None else None, "pts": r1(src.loc[nm, "pts"]) if src is not None else None})
+                "min": r1(src.loc[nm, "min"]) if src is not None else None, "pts": r1(src.loc[nm, "pts"]) if src is not None else None,
+                "val": r1(src.loc[nm, "val"]) if src is not None else None, "gp": int(avg_cur.loc[nm, "n"]) if nm in avg_cur.index else 0})
         injuries.setdefault(ab, []).sort(key=lambda r: -(r["min"] or 0))
     status_of = {(key(r["name"]), t): r["status"] for t, lst in injuries.items() for r in lst}
 

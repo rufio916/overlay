@@ -275,10 +275,15 @@ function bestItems(){const now=Date.now(),soon=now+36*3600e3,T=D.track||{},out=[
     out.push({sp:"NFL",logo:["nfl",b.type==="spread"?b.team:g.home],title:bt(b),sub:`${b.type==="spread"?"Spread":"Total"} · ${g.away} @ ${g.home} · ${when(g.kickoff)}`,chance:b.chance,be:BE.game,tier:b.conf==="Strong"?"Strong":"Lean",
       ko:g.kickoff,result:b.result,final:b.final,href:"nfl.html?tab=pickem",game:g,k:`nflgame|${g.id}|${b.type}`,team:{type:b.type,side:b.side,line:b.line}});}
   const NBG=Object.fromEntries((D.nbaGames||[]).map(g=>[String(g.id),g]));
-  for(const l of D.nbaLeans||[]){if(!keep(l.kickoff))continue;const s=(T.nba||{})[l.type]||{},g=NBG[String(l.game)];
-    out.push({sp:"NBA",logo:["nba",l.type==="spread"?l.team:l.home],title:l.type==="spread"?`${l.team} ${sgnL(l.line)}`:`${l.side} ${l.line}`,sub:`${l.type==="spread"?"Spread":"Total"} · ${l.away} @ ${l.home} · ${when(l.kickoff)}`,
-      chance:s.n?s.pct:.53,hist:true,be:BE.game,tier:"Lean",ko:l.kickoff,result:l.result,final:l.final,href:`nba.html?game=${l.game}`,k:l.k,team:{type:l.type,side:l.side,line:l.line},
-      why:[g&&g.model?`Overlay's score: ${g.home} ${g.model.ptsH}, ${g.away} ${g.model.ptsA} (total ${g.model.total})`:"",`<b>${l.by} points</b> off the line`,s.n?`NBA ${l.type} leans so far: <b>${s.w}-${s.l}</b> (${pct(s.pct)}); the % shown is that record`:""]});}
+  // NBA game leans: skipped when DraftKings' price needs more than the lean's chance (graded on the side, see Track record)
+  for(const l of D.nbaLeans||[]){if(!keep(l.kickoff)||l.pass)continue;const s=(T.nba||{})[l.type]||{},g=NBG[String(l.game)],has=l.chance!=null;
+    const ch=has?l.chance:(s.n?s.pct:.53),be=l.be||BE.game;
+    out.push({sp:"NBA",logo:["nba",l.type==="spread"?l.team:l.home],title:l.type==="spread"?`${l.team} ${sgnL(l.line)}`:`${l.side} ${l.line}`,sub:`${l.type==="spread"?"Spread":"Total"}${l.odds?` ${fmtOdds(l.odds)}`:""} · ${l.away} @ ${l.home} · ${when(l.kickoff)}`,
+      chance:ch,hist:!has,be,tier:tierOf(ch,be),ko:l.kickoff,result:l.result,final:l.final,href:`nba.html?game=${l.game}`,k:l.k,team:{type:l.type,side:l.side,line:l.line},
+      why:[g&&g.model?`Overlay's score: ${g.home} ${g.model.ptsH}, ${g.away} ${g.model.ptsA} (total ${g.model.total})`:"",`<b>${l.by} points</b> off the line`,
+        g&&g.model&&(g.model.outH||g.model.outA)?`Injuries already counted: ${g.home} −${g.model.outH||0}, ${g.away} −${g.model.outA||0} points`:"",
+        has?`Chance comes from how ${s.n||"past"} NBA ${l.type} leans with gaps like this have done${s.n?` (<b>${s.w}-${s.l}</b> overall)`:""}`:s.n?`NBA ${l.type} leans so far: <b>${s.w}-${s.l}</b> (${pct(s.pct)}); the % shown is that record`:"",
+        l.odds?`DraftKings charges ${fmtOdds(l.odds)}, so it needs ${pct(be)} to break even; on PrizePicks it's worth it at ${(Math.ceil(100/ch)/100).toFixed(2)}x or more`:""]});}
   for(const x of D.nflEv||[]){if(!keep(x.kickoff))continue;const fairA=x.fair>=.5?-Math.round(100*x.fair/(1-x.fair)):Math.round(100*(1-x.fair)/x.fair);
     out.push({sp:"NFL",logo:["nfl",x.side.length<=3?x.side:x.home],title:`${x.side} ${x.market==="Moneyline"?"moneyline":x.market==="Spread"?sgnL(x.point):x.point} ${fmtOdds(x.price)}`,
       sub:`Price edge · ${BOOKN[x.book]||x.book} · ${x.away} @ ${x.home} · ${when(x.kickoff)}`,ev:x.ev,chance:x.fair,be:0,tier:"Edge",ko:x.kickoff,result:x.result,final:x.final,href:"nfl.html?tab=games",
@@ -714,6 +719,8 @@ if(PAGE==="record"){$(".tgrid").remove();$(".quick").remove();$("#record").hidde
       ${evs.n?`<div class="srow"><div><b>NFL price edges</b><span class="sub">long shots, judged in units</span></div><div class="srec">${evs.w}-${evs.l}</div><div class="spct ${evs.units>=0?"up":"down"}">${evs.units>=0?"+":""}${evs.units}u</div></div>`:""}
       ${(()=>{const tr=T.nbaTrial||{};if(!tr.pending&&!tr.n)return "";const bs=Object.entries(tr.byStat||{}).filter(([,v])=>v.n);
         return `<div class="srow"><div><b>NBA new stats (on trial)</b><span class="sub">combos, steals, blocks, turnovers, FG made · not on Today's list yet</span></div><div class="srec">${tr.w||0}-${tr.l||0}</div><div class="spct">${tr.n?pct(tr.pct):`${tr.pending} live`}</div></div>${bs.length?`<p class="sub" style="margin:4px 0 0">${bs.map(([k,v])=>`${esc(k)} ${v.w}-${v.l}`).join(" · ")}</p>`:""}`;})()}</div>
+      ${(()=>{const ps=nb.passed||{},fa=nb.formAgree||{},fd=nb.formDisagree||{};const bits=[ps.n?`skipped for a bad price: ${ps.w}-${ps.l}`:"",fa.n||fd.n?`recent-form test: when the last 5 games agree ${fa.w||0}-${fa.l||0}, when they don't ${fd.w||0}-${fd.l||0}`:""].filter(Boolean);
+        return bits.length?`<p class="sub" style="margin:6px 0 0">NBA game leans · ${bits.join(" · ")}</p>`:"";})()}
       <p class="sub">Paused for now: college football spreads (7-22) and college basketball leans (below 50%). Small samples swing a lot; give each a few hundred picks before trusting it.</p>`;}
   h+=readyHtml;
   h+=`<div class="sec">NFL player props · Overlay's picks (best 3 per game)</div>`+tiles(["Record",rec(top)],["Hit rate",p(top),tone(top,.542)],["Pending",top.pending||0]);

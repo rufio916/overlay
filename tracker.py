@@ -125,6 +125,31 @@ def fit_calib(picks):
     return out
 
 
+def fit_leans(picks):
+    """NBA game leans: chance of winning = logistic(a + b*gap), gap = points between our projection and the line (capped at 10).
+    Ridge pulls toward a coin flip with no slope, so a small sample can't promise much. Fit separately for spreads and totals."""
+    out = {}
+    for typ in ("spread", "total"):
+        rows = [(min(p["by"], 10.0), 1.0 if p["result"] == "win" else 0.0) for p in picks.values()
+                if p["sport"] == "nba" and p.get("type") == typ and p.get("result") in ("win", "loss") and p.get("by") is not None]
+        a, b, la, lb = 0.0, 0.0, 10.0, 400.0
+        for _ in range(30):
+            ga, gb, haa, hab, hbb = -la * a, -lb * b, la, 0.0, lb
+            for x, y in rows:
+                pr = 1 / (1 + math.exp(-(a + b * x))); w = pr * (1 - pr)
+                ga += y - pr; gb += (y - pr) * x; haa += w; hab += w * x; hbb += w * x * x
+            det = haa * hbb - hab * hab
+            a += (hbb * ga - hab * gb) / det; b += (haa * gb - hab * ga) / det
+        out[typ] = {"a": round(a, 4), "b": round(b, 4), "n": len(rows)}
+    return out
+
+
+def lean_chance(typ, by):
+    k = (CAL.get("nbaLean") or {}).get(typ)
+    if not k: return None
+    return 1 / (1 + math.exp(-(k["a"] + k["b"] * min(by, 10.0))))
+
+
 def cal(sport, chance, side):
     """Calibrated chance for a pick (what our track record says a stated chance really hits)."""
     k = CAL.get(sport)
@@ -237,13 +262,25 @@ def nba_model(g, nba):
     pH = (H["ortg"] + A["drtg"]) / 2 * pace / 100 + hca / 2; pA = (A["ortg"] + H["drtg"]) / 2 * pace / 100 - hca / 2
     if g.get("restH") == 0: pH -= 1.2
     if g.get("restA") == 0: pA -= 1.2
-    for t, side in ((g["home"], "H"), (g["away"], "A")):
-        for x in nba["injuries"].get(t, []):
-            if x["status"] == "Out" and (x.get("min") or 0) >= 24:
-                hit = min(3, (x.get("pts") or 0) * .12)
-                if side == "H": pH -= hit
-                else: pA -= hit
-    return {"ptsH": pH, "ptsA": pA, "margin": pH - pA, "total": pH + pA, "pace": pace}
+    outH, outA = injury_hit(g["home"], nba), injury_hit(g["away"], nba)
+    pH -= outH; pA -= outA
+    return {"ptsH": pH, "ptsA": pA, "margin": pH - pA, "total": pH + pA, "pace": pace, "outH": round(outH, 1), "outA": round(outA, 1)}
+
+
+def injury_hit(team, nba):
+    """Points a team loses to players who won't play. A player's value is his box-score production (points, rebounds, assists,
+    steals, blocks, turnovers) beyond what a bench replacement gives in the same minutes. Players already missing most of the
+    season count less, since the team's ratings already reflect playing without them. Doubtful counts 3/4; Questionable not at all."""
+    tg = max(1, (nba["teams"].get(team) or {}).get("games") or 1); hit = 0.0
+    for x in nba["injuries"].get(team, []):
+        w = {"Out": 1.0, "Doubtful": .75}.get(x.get("status"), 0)
+        mn = x.get("min") or 0
+        if not w or mn < 12: continue
+        v = x.get("val") if x.get("val") is not None else (x.get("pts") or 0) * 1.35
+        above = max(0.0, v - .5 * mn)  # bench players produce about 0.5 per minute
+        played = min(1.0, (x.get("gp") or 0) / tg) if x.get("gp") is not None else 1.0
+        hit += w * min(5.0, .3 * above) * (.35 + .65 * played)
+    return min(hit, 9.0)
 
 
 def nba_win(g):
@@ -254,15 +291,32 @@ def nba_win(g):
     return None
 
 
+def form_shift(team, nba):
+    """Test only: how much better (+) or worse the team's last 5 point margins are than its season net rating, per game."""
+    t = nba["teams"].get(team) or {}; L = t.get("last") or []
+    if len(L) < 4 or t.get("net") is None: return 0.0
+    return sum(x["pts"] - x["oppPts"] for x in L) / len(L) - t["net"] * (t.get("pace") or 100) / 100
+
+
 def nba_leans(g, nba):
+    """A lean when our projection is 3+ points off the spread or 5+ off the total. Each gets a chance from the leans' track record
+    and the price DraftKings actually charges; it's marked 'pass' when that price needs more than the chance (bad price)."""
     o = g.get("odds"); m = nba_model(g, nba)
     if not o or not m or o.get("spreadH") is None: return []
     out = []; mkt = -o["spreadH"]; diff = m["margin"] - mkt
+    fs = .25 * (form_shift(g["home"], nba) - form_shift(g["away"], nba))  # recent form, logged for testing, not used to pick
+    def priced(l, odds):
+        ch = lean_chance(l["type"], l["by"]); be = imp(odds) if odds is not None else 110 / 210
+        l.update({"odds": odds if odds is not None else -110, "be": round(be, 4)})
+        if ch is not None: l.update({"chance": round(ch, 4), "pass": ch < be + .01})
+        return l
     if abs(diff) >= 3:
         side = "H" if diff > 0 else "A"; line = o["spreadH"] if side == "H" else -o["spreadH"]
-        out.append({"type": "spread", "side": side, "team": g["home"] if side == "H" else g["away"], "line": line, "by": round(abs(diff), 1)})
+        out.append(priced({"type": "spread", "side": side, "team": g["home"] if side == "H" else g["away"], "line": line, "by": round(abs(diff), 1),
+                           "formBy": round(abs(diff) + (fs if side == "H" else -fs), 1)}, o.get("spreadHOdds" if side == "H" else "spreadAOdds")))
     if o.get("total") is not None and abs(m["total"] - o["total"]) >= 5:
-        out.append({"type": "total", "side": "Over" if m["total"] > o["total"] else "Under", "line": o["total"], "by": round(abs(m["total"] - o["total"]), 1)})
+        side = "Over" if m["total"] > o["total"] else "Under"
+        out.append(priced({"type": "total", "side": side, "line": o["total"], "by": round(abs(m["total"] - o["total"]), 1)}, o.get("overOdds" if side == "Over" else "underOdds")))
     return out
 
 
@@ -380,7 +434,7 @@ def run(a):
     nfl = load_json(a.nfl, {}); nba = load_json(a.nba, {}); cfb = load_json(a.cfb, {}); nhl = load_json(a.nhl, {}); cbb = load_json(a.cbb, {})
     hist = load_json(a.history, {"picks": {}, "injurySnap": {}, "injuryNews": []})
     picks = hist["picks"]; t_now = now()
-    CAL.clear(); CAL.update(fit_calib(picks)); hist["calib"] = CAL
+    CAL.clear(); CAL.update(fit_calib(picks)); CAL["nbaLean"] = fit_leans(picks); hist["calib"] = CAL
     print("calibration:", CAL)
 
     # picks logged before chances were blended: switch them to the blended number (model kept separately)
@@ -634,7 +688,8 @@ def run(a):
         sel = [p for p in nflp if lo <= p["chance"] < hi]; s = summary(sel)
         s["label"] = label; s["exp"] = round(sum(p["chance"] for p in sel if p.get("result") in ("win", "loss")) / s["n"], 3) if s["n"] else None
         buckets.append(s)
-    nbap = [p for p in picks.values() if p["sport"] == "nba" and p.get("type") != "prop"]
+    nball = [p for p in picks.values() if p["sport"] == "nba" and p.get("type") != "prop"]
+    nbap = [p for p in nball if not p.get("pass")]  # leans the price said to skip are graded on the side, not counted
     nbaprops = [p for p in picks.values() if p["sport"] == "nba" and p.get("type") == "prop" and not p.get("trial")]
     nbatrial = [p for p in picks.values() if p["sport"] == "nba" and p.get("trial")]
     nhlprops = [p for p in picks.values() if p["sport"] == "nhl"]
@@ -669,7 +724,11 @@ def run(a):
              "cfb": {"spread": summary([p for p in cfbp if p["type"] == "spread"]), "total": summary([p for p in cfbp if p["type"] == "total"]),
                      "pending": sum(p.get("result") is None for p in cfbp)},
              "nba": {"spread": summary([p for p in nbap if p["type"] == "spread"]), "total": summary([p for p in nbap if p["type"] == "total"]),
-                     "pending": sum(p.get("result") is None for p in nbap)},
+                     "pending": sum(p.get("result") is None for p in nbap),
+                     "passed": summary([p for p in nball if p.get("pass")]),
+                     # recent-form test: leans where the last 5 games agree (gap grows) vs disagree
+                     "formAgree": summary([p for p in nball if p.get("formBy") is not None and p["formBy"] >= p["by"]]),
+                     "formDisagree": summary([p for p in nball if p.get("formBy") is not None and p["formBy"] < p["by"]])},
              "nflGame": {"spread": summary([p for p in ngp if p["type"] == "spread"]), "total": summary([p for p in ngp if p["type"] == "total"]),
                          "strong": summary([p for p in ngp if p["conf"] == "Strong"]), "lean": summary([p for p in ngp if p["conf"] == "Lean"]),
                          "units": round(sum(p.get("units", 0) for p in ngp if p.get("result")), 2), "pending": sum(p.get("result") is None for p in ngp)},
@@ -770,7 +829,7 @@ def run(a):
              "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL,
              "nflGameBets": nfl_game_bets(picks, nfl, t_now),
              # NBA game leans as tracked (stay listed with their result after the game, unlike the live game list)
-             "nbaLeans": sorted([{**{x: p.get(x) for x in ("game", "away", "home", "type", "side", "team", "line", "by", "kickoff", "result", "final")}, "k": k}
+             "nbaLeans": sorted([{**{x: p.get(x) for x in ("game", "away", "home", "type", "side", "team", "line", "by", "kickoff", "result", "final", "chance", "odds", "be", "pass")}, "k": k}
                                  for k, p in picks.items() if p["sport"] == "nba" and p.get("type") in ("spread", "total")
                                  and (p.get("kickoff") or "") >= iso(t_now - timedelta(hours=30))], key=lambda x: x["kickoff"]),
              # yesterday's tracked picks (Pacific date of kickoff) for the summary card on Today
