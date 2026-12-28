@@ -223,6 +223,50 @@ def wx_shift(g, stat):
     return -.04 * s if stat in ("Pass Yds", "Rec Yds", "Receptions") else .02 * s if stat in ("Rush Yds", "Rush Att") else 0.0
 
 
+POIS_STATS = {"3-Pointers", "Steals", "Blocks", "Blks+Stls", "Turnovers", "Goals", "Assists", "Points", "Shots on Goal", "Blocked Shots", "Saves", "Power Play Points"}
+
+
+def update_closing(picks, nba, nhl, nba_games, t_now):
+    """Line movement: on every refresh before a game starts, record where DraftKings' line is now ("cl") against where it was
+    when Overlay first made the pick ("open"). For props, clv = DraftKings' no-fee chance for our side at OUR line now, minus what
+    it was when we picked (positive = the market moved toward us). For NBA game leans, clv is in points."""
+    started = lambda p: datetime.fromisoformat((p.get("kickoff") or "1970-01-01T00:00Z").replace("Z", "+00:00")) <= t_now
+    cur = {}
+    for sp, d in (("nba", nba), ("nhl", nhl)):
+        for pl in d.get("players", []):
+            for pr in pl.get("props", []):
+                if pr.get("line") is not None and pr.get("pOver") is not None: cur[(sp, str(pl["id"]), str(pl.get("game")), pr["stat"])] = pr
+    for k, p in picks.items():
+        if p.get("result") is not None or not p.get("open") or started(p): continue
+        op = p["open"]
+        if p.get("type") == "prop" and op.get("mkt") is not None:
+            pr = cur.get((p["sport"], str(p.get("id")), str(p["game"]), p["stat"]))
+            if not pr: continue
+            nba_lowc = p["sport"] == "nba" and p["stat"] in POIS_STATS and p["stat"] not in ("Points", "Assists")
+            if p["sport"] == "nhl" or nba_lowc:  # low counts: shift with a Poisson, like Receptions
+                ov = shift_over("Receptions", pr["line"], pr["pOver"], op["line"], 1)
+            else:
+                sd = max(1.0, math.sqrt(.5 * (pr.get("sd") or 1) ** 2 + .5 * (NBA_K.get(p["stat"], .35) * max(pr.get("proj") or 1, 1)) ** 2))
+                ov = shift_over(p["stat"], pr["line"], pr["pOver"], op["line"], sd)
+            side = ov if p["side"] == "More" else 1 - ov
+            p["cl"] = {"line": pr["line"], "odds": pr.get("overOdds") if p["side"] == "More" else pr.get("underOdds"), "p": round(side, 4),
+                       "clv": round(side - op["mkt"], 4), "at": iso(t_now)}
+        elif p["sport"] == "nba" and p.get("type") in ("spread", "total"):
+            g = next((x for x in nba_games if str(x["id"]) == str(p["game"])), None); o = (g or {}).get("odds") or {}
+            if p["type"] == "spread" and o.get("spreadH") is not None:
+                now = o["spreadH"] if p.get("side") == "H" else -o["spreadH"]
+                p["cl"] = {"line": now, "clv": round(op["line"] - now, 1), "at": iso(t_now)}  # took +4.5, closes +3.5 -> got 1 point more: +1
+            elif p["type"] == "total" and o.get("total") is not None:
+                now = o["total"]
+                p["cl"] = {"line": now, "clv": round((now - op["line"]) if p["side"] == "Over" else (op["line"] - now), 1), "at": iso(t_now)}
+
+
+def open_of(p):
+    """For picks logged before Dec 28: their first snapshot becomes the opening line."""
+    f = (p or {}).get("first")
+    return {"line": f["line"], "odds": f.get("odds"), "mkt": f.get("chance"), "at": f.get("at")} if f and f.get("line") is not None and f.get("chance") is not None else None
+
+
 def recent_days(picks, t_now, n=3):
     """Record of the last few days of tracked picks (by game date, Pacific), with every pick listed, for the Today summary tile.
     Same picks the Today list showed: no trial stats, no price-skipped leans, no paused college/price-edge bets."""
@@ -238,7 +282,7 @@ def recent_days(picks, t_now, n=3):
         days.setdefault(d, []).append((k, p))
     out = []
     for d in sorted(days, reverse=True)[:n]:
-        rec = {"date": d, "props": [0, 0], "games": [0, 0], "pending": 0, "picks": []}
+        rec = {"date": d, "props": [0, 0], "games": [0, 0], "pending": 0, "picks": [], "lines": [0, 0, 0]}  # moved our way / against / tracked
         for k, p in sorted(days[d], key=lambda kp: (kp[1].get("kickoff") or "", kp[0])):
             prop = "stat" in p; r = p.get("result")
             if r in ("win", "loss"): rec["props" if prop else "games"][0 if r == "win" else 1] += 1
@@ -247,7 +291,9 @@ def recent_days(picks, t_now, n=3):
             if prop: lab = f'{p.get("name")} {p.get("side")} {p.get("line"):g} {p.get("stat")}'
             elif p.get("type") == "spread": lab = f'{p.get("team")} {sg(p.get("line"))}'
             else: lab = f'{p.get("side")} {p.get("line"):g} · {p.get("away")} @ {p.get("home")}'
-            rec["picks"].append({"sp": sp, "kind": "prop" if prop else "game", "label": lab, "result": r,
+            mv = moved(p) if p.get("cl") else None
+            if mv is not None: rec["lines"][2] += 1; rec["lines"][0] += mv == 1; rec["lines"][1] += mv == -1
+            rec["picks"].append({"sp": sp, "kind": "prop" if prop else "game", "label": lab, "result": r, "mv": mv,
                                  "got": (f'had {p["actual"]:g}' if prop and p.get("actual") is not None else p.get("final") or "")})
         out.append(rec)
     return out
@@ -361,6 +407,10 @@ def nba_rank(nba):
 
 def moved(p):
     """+1 if the market moved toward our pick between logging and the start, -1 if away, 0 if no change."""
+    c = p.get("cl")
+    if c and c.get("clv") is not None:  # tracked closing line (since Dec 28): props by 1+ point of chance, leans by any points
+        v = c["clv"]; tol = .01 if p.get("type") == "prop" else 0
+        return 1 if v > tol else -1 if v < -tol else 0
     f = p.get("first") or {}
     if f.get("line") is None or p.get("line") is None: return None
     dl = p["line"] - f["line"]
@@ -372,7 +422,9 @@ def moved(p):
 
 def clv(L):
     m = [moved(p) for p in L if p.get("result") is not None]; m = [x for x in m if x is not None]
-    return {"n": len(m), "toward": sum(x == 1 for x in m), "away": sum(x == -1 for x in m), "same": sum(x == 0 for x in m)}
+    pc = [p["cl"]["clv"] for p in L if p.get("result") is not None and p.get("type") == "prop" and (p.get("cl") or {}).get("clv") is not None]
+    return {"n": len(m), "toward": sum(x == 1 for x in m), "away": sum(x == -1 for x in m), "same": sum(x == 0 for x in m),
+            "tracked": len(pc), "avg": round(sum(pc) / len(pc), 4) if pc else None}
 
 
 # ---------------- "Ready check": is a market good enough to build an app around? ----------------
@@ -515,7 +567,8 @@ def run(a):
                 if k in picks and picks[k].get("result") is None and typ not in {l["type"] for l in now_l}: del picks[k]
         for l in now_l:
             k = f"nba|{g['id']}|{l['type']}"
-            picks[k] = {"sport": "nba", "game": g["id"], "away": g["away"], "home": g["home"], **l, "kickoff": g["start"], "logged": iso(t_now), "result": None}
+            op = (picks.get(k) or {}).get("open") or {"line": l["line"], "odds": l.get("odds"), "at": iso(t_now)}
+            picks[k] = {"open": op, "cl": (picks.get(k) or {}).get("cl"), "sport": "nba", "game": g["id"], "away": g["away"], "home": g["home"], **l, "kickoff": g["start"], "logged": iso(t_now), "result": None}
 
     # NFL game bets (spread/total) from the full game analysis: Strong and Lean only, updated until kickoff,
     # dropped if they fall to a toss-up before kickoff, graded at -110 from the final score
@@ -573,7 +626,8 @@ def run(a):
         if k not in picks:
             if sum(p["sport"] == "nhl" and p.get("day") == day for p in picks.values()) >= NHL_PROPS_PER_DAY: continue
             if any(p["sport"] == "nhl" and p.get("id") == r["id"] and str(p["game"]) == str(g["id"]) for p in picks.values()): continue
-        picks[k] = {"sport": "nhl", "type": "prop", "game": g["id"], "day": day, "away": g["away"], "home": g["home"], **{x: r[x] for x in ("name", "id", "team", "opp", "stat", "line", "side", "odds", "proj", "raw", "chance", "model", "mkt")}, "v": MODEL_V,
+        op = (picks.get(k) or {}).get("open") or open_of(picks.get(k)) or {"line": r["line"], "odds": r["odds"], "mkt": r["mkt"], "at": iso(t_now)}
+        picks[k] = {"open": op, "cl": (picks.get(k) or {}).get("cl"), "sport": "nhl", "type": "prop", "game": g["id"], "day": day, "away": g["away"], "home": g["home"], **{x: r[x] for x in ("name", "id", "team", "opp", "stat", "line", "side", "odds", "proj", "raw", "chance", "model", "mkt")}, "v": MODEL_V,
                     "kickoff": g["start"], "logged": iso(t_now), "result": None}
 
     starts = {str(g["id"]): g for g in nba_games}
@@ -587,9 +641,12 @@ def run(a):
             same = lambda p: p["sport"] == "nba" and p.get("type") == "prop" and bool(p.get("trial")) == trial
             if sum(same(p) and p.get("day") == day for p in picks.values()) >= (NBA_TRIAL_PER_DAY if trial else NBA_PROPS_PER_DAY): continue
             if any(same(p) and p.get("id") == r["id"] and str(p["game"]) == str(g["id"]) for p in picks.values()): continue  # one stat per player
-        picks[k] = {"sport": "nba", "type": "prop", "game": g["id"], "day": day, "away": g["away"], "home": g["home"], "name": r["name"], "id": r["id"],
+        op = (picks.get(k) or {}).get("open") or open_of(picks.get(k)) or {"line": r["line"], "odds": r["odds"], "mkt": r["mkt"], "at": iso(t_now)}
+        picks[k] = {"open": op, "cl": (picks.get(k) or {}).get("cl"), "sport": "nba", "type": "prop", "game": g["id"], "day": day, "away": g["away"], "home": g["home"], "name": r["name"], "id": r["id"],
                     "team": r["team"], "opp": r["opp"], "stat": r["stat"], "line": r["line"], "side": r["side"], "odds": r["odds"], "proj": r["proj"],
                     "raw": r["raw"], "chance": r["chance"], "v": MODEL_V, "model": r["model"], "mkt": r["mkt"], "kickoff": g["start"], "logged": iso(t_now), "result": None, **({"trial": True} if trial else {})}
+
+    update_closing(picks, nba, nhl, nba_games, t_now)
 
     for k, p in picks.items():
         if p.get("result") is None and "line" in p and p["sport"] in ("nfl", "nba", "nhl"):
@@ -856,7 +913,7 @@ def run(a):
              "track": track, "results": res, "credits": (nfl.get("odds") or {}).get("remaining"), "calib": CAL,
              "nflGameBets": nfl_game_bets(picks, nfl, t_now),
              # NBA game leans as tracked (stay listed with their result after the game, unlike the live game list)
-             "nbaLeans": sorted([{**{x: p.get(x) for x in ("game", "away", "home", "type", "side", "team", "line", "by", "kickoff", "result", "final", "chance", "odds", "be", "pass")}, "k": k}
+             "nbaLeans": sorted([{**{x: p.get(x) for x in ("game", "away", "home", "type", "side", "team", "line", "by", "kickoff", "result", "final", "chance", "odds", "be", "pass", "open", "cl")}, "k": k}
                                  for k, p in picks.items() if p["sport"] == "nba" and p.get("type") in ("spread", "total")
                                  and (p.get("kickoff") or "") >= iso(t_now - timedelta(hours=30))], key=lambda x: x["kickoff"]),
              # yesterday's tracked picks (Pacific date of kickoff) for the summary card on Today
