@@ -187,6 +187,10 @@ details.bbdone{border-top:1px solid var(--line);margin-top:4px}details.bbdone>su
 .mday em{font:600 10px var(--mono);font-style:normal}.mday.w{background:color-mix(in srgb,var(--pos) calc(var(--a)*70%),var(--raised));color:var(--fg)}
 .mday.l{background:color-mix(in srgb,var(--neg) calc(var(--a)*70%),var(--raised));color:var(--fg)}.mday.now{outline:1.5px solid var(--accent)}
 .mrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.mrow>div{display:flex;flex-direction:column;gap:2px}.mrow>b{font-family:var(--mono)}
+.sumb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:var(--surface);border-radius:12px;padding:10px 12px}.sumb:hover{outline:1px solid var(--line)}.sumgo{font-style:normal;font-size:11.5px;color:var(--accent);font-weight:600;margin-top:4px}
+.dyrow{display:grid;grid-template-columns:26px auto 1fr;gap:4px 8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.dyrow:last-child{border-bottom:0}
+.dyrow .res{display:inline-flex;justify-content:center;width:22px;height:22px;align-items:center;border-radius:6px;font:700 12px var(--mono)}.dyrow .res.pending{color:var(--muted);background:var(--raised)}
+.dyl{font-size:14px;font-weight:600}.dyrow>.sub{grid-column:3;font-size:12px}
 </style>
 <header class="top">
   <div class="topin">
@@ -505,12 +509,25 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-bbf]");if(
   const i=e.target.closest("[data-info]");if(i){const el=document.getElementById(i.dataset.info);if(el)el.hidden=!el.hidden;}});
 if(PAGE==="today"){renderBest();setTimeout(draftBar,0);setTimeout(renderSum,0);}
 // ---------- daily summary: how yesterday went, what's on today ----------
-function renderSum(){const el=$("#daysum");if(!el)return;const y=D.yday||{},yw=(y.props?.[0]||0)+(y.games?.[0]||0),yl=(y.props?.[1]||0)+(y.games?.[1]||0);
+// the most recent finished day, by this device's date (the data may be from last night's refresh)
+function lastDay(){const t=new Date().toLocaleDateString("en-CA");return (D.days||[]).find(d=>d.date<t)||null;}
+function dayLabel(d){const y=new Date(Date.now()-864e5).toLocaleDateString("en-CA");return d===y?"Yesterday":new Date(d+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});}
+function daySheet(i){const L=D.days||[];const d=L[i];if(!d)return;const w=d.props[0]+d.games[0],l=d.props[1]+d.games[1];
+  const row=x=>`<div class="dyrow"><span class="res ${x.result||"pending"}">${x.result?x.result==="win"?"W":"L":"…"}</span><span class="bbsp">${esc(x.sp)}</span><span class="dyl">${esc(x.label)}</span><span class="sub">${esc(x.got||"")}</span></div>`;
+  const grp=(t,k)=>{const P=d.picks.filter(x=>x.kind===k);return P.length?`<div class="dslab" style="margin-top:12px">${t} · ${d[k==="prop"?"props":"games"][0]}-${d[k==="prop"?"props":"games"][1]}</div><div class="slcard">${P.map(row).join("")}</div>`:"";};
+  const h=`<div class="dsback" data-dyclose></div><div class="dsheet" role="dialog" aria-label="Picks for ${dayLabel(d.date)}"><div class="dshead"><h3 style="margin:0">${dayLabel(d.date)} · ${w}-${l}</h3><button class="x" data-dyclose aria-label="Close">✕</button></div>
+    <div class="gtabs" style="margin:8px 0 0">${L.map((x,j)=>`<button data-dy="${j}" aria-selected="${j===i}">${dayLabel(x.date)}</button>`).join("")}</div>
+    ${grp("Player props","prop")}${grp("Game bets","game")}
+    <p class="sub" style="margin-top:12px">Every pick Overlay listed for games on this date, graded after they finished${d.pending?` (${d.pending} still waiting on a result)`:""}. Trial stats and bets skipped for a bad price aren't counted. The Track record page adds these up since late November, so its totals are bigger.</p></div>`;
+  let el=$("#dysheet");if(!el){el=document.createElement("div");el.id="dysheet";el.style.cssText="position:fixed;inset:0;z-index:50";document.body.appendChild(el);}el.innerHTML=h;el.hidden=false;}
+document.addEventListener("click",e=>{const o=e.target.closest("[data-dy]");if(o){daySheet(+o.dataset.dy);return;}if(e.target.closest("[data-dyclose]"))$("#dysheet").hidden=true;});
+function renderSum(){const el=$("#daysum");if(!el)return;const ld=lastDay(),y=ld||{date:"",props:[0,0],games:[0,0]},yw=(y.props?.[0]||0)+(y.games?.[0]||0),yl=(y.props?.[1]||0)+(y.games?.[1]||0);
   const live=(BBITEMS||[]).filter(x=>!x.result),strong=live.filter(x=>(x.tier||tierOf(x.chance,x.be))==="Strong").length;
   const yd=y.date,mine=typeof BETS!=="undefined"?BETS.filter(b=>b.result&&b.result!=="void"&&new Date(b.created).toLocaleDateString("en-CA")===yd):[];
   const mw=mine.filter(b=>b.result==="win").length,mpl=mine.reduce((s,b)=>s+(b.ret||0)-(+b.stake||0),0);
   const cell=(lab,big,sub,cls="")=>`<div class="sumc"><span>${lab}</span><b class="${cls}">${big}</b>${sub?`<em>${sub}</em>`:""}</div>`;
-  el.innerHTML=`<div class="sumcard">${cell("Yesterday",yw+yl?`${yw}-${yl}`:"–",yw+yl?`${pct(yw/(yw+yl))} · props ${y.props[0]}-${y.props[1]}, games ${y.games[0]}-${y.games[1]}`:"no graded picks",yw+yl?(yw/(yw+yl)>=.542?"up":"down"):"")}
+  const cellB=(i,...a)=>cell(...a).replace('<div class="sumc">',`<button class="sumc sumb" data-dy="${i}" aria-label="See every pick">`).replace(/<\/div>$/,`<i class="sumgo">See picks ›</i></button>`);
+  el.innerHTML=`<div class="sumcard">${(ld?cellB.bind(null,(D.days||[]).indexOf(ld)):cell)(ld?dayLabel(y.date):"Yesterday",yw+yl?`${yw}-${yl}`:"–",yw+yl?`${pct(yw/(yw+yl))} · props ${y.props[0]}-${y.props[1]}, games ${y.games[0]}-${y.games[1]}`:"no graded picks",yw+yl?(yw/(yw+yl)>=.542?"up":"down"):"")}
     ${mine.length?cell("Your bets",`${mpl>=0?"+":"−"}$${Math.abs(mpl).toFixed(2)}`,`${mw}-${mine.length-mw}`,mpl>=0?"up":"down"):""}
     ${cell("Today",`${live.length} pick${live.length===1?"":"s"}`,strong?`${strong} Strong`:"none Strong yet")}</div>`;}
 

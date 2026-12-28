@@ -223,18 +223,40 @@ def wx_shift(g, stat):
     return -.04 * s if stat in ("Pass Yds", "Rec Yds", "Receptions") else .02 * s if stat in ("Rush Yds", "Rush Att") else 0.0
 
 
-def yday_summary(picks, t_now):
-    """Record of yesterday's tracked picks (props and game bets), by kickoff date in Pacific time."""
-    d = (t_now.astimezone(PT) - timedelta(days=1)).strftime("%Y-%m-%d")
+def recent_days(picks, t_now, n=3):
+    """Record of the last few days of tracked picks (by game date, Pacific), with every pick listed, for the Today summary tile.
+    Same picks the Today list showed: no trial stats, no price-skipped leans, no paused college/price-edge bets."""
+    today = t_now.astimezone(PT).strftime("%Y-%m-%d")
     def day(p):
         try: return datetime.fromisoformat((p.get("kickoff") or "").replace("Z", "+00:00")).astimezone(PT).strftime("%Y-%m-%d")
         except Exception: return ""
-    out = {"date": d, "props": [0, 0], "games": [0, 0]}
-    for p in picks.values():
-        if p.get("result") not in ("win", "loss") or day(p) != d or p["sport"] in ("cfb", "cbb", "nflev") or p.get("trial"): continue
-        k = "props" if "stat" in p else "games"
-        out[k][0 if p["result"] == "win" else 1] += 1
+    sg = lambda v: "PK" if v == 0 else (f"+{v:g}" if v > 0 else f"{v:g}")
+    days = {}
+    for k, p in picks.items():
+        d = day(p)
+        if not d or d >= today or p["sport"] in ("cfb", "cbb", "nflev") or p.get("trial") or p.get("pass") or p.get("result") == "void": continue
+        days.setdefault(d, []).append((k, p))
+    out = []
+    for d in sorted(days, reverse=True)[:n]:
+        rec = {"date": d, "props": [0, 0], "games": [0, 0], "pending": 0, "picks": []}
+        for k, p in sorted(days[d], key=lambda kp: (kp[1].get("kickoff") or "", kp[0])):
+            prop = "stat" in p; r = p.get("result")
+            if r in ("win", "loss"): rec["props" if prop else "games"][0 if r == "win" else 1] += 1
+            else: rec["pending"] += 1
+            sp = {"nflgame": "NFL", "nfl": "NFL"}.get(p["sport"], p["sport"].upper())
+            if prop: lab = f'{p.get("name")} {p.get("side")} {p.get("line"):g} {p.get("stat")}'
+            elif p.get("type") == "spread": lab = f'{p.get("team")} {sg(p.get("line"))}'
+            else: lab = f'{p.get("side")} {p.get("line"):g} · {p.get("away")} @ {p.get("home")}'
+            rec["picks"].append({"sp": sp, "kind": "prop" if prop else "game", "label": lab, "result": r,
+                                 "got": (f'had {p["actual"]:g}' if prop and p.get("actual") is not None else p.get("final") or "")})
+        out.append(rec)
     return out
+
+
+def yday_summary(picks, t_now):
+    """Most recent finished day (kept for older pages); see recent_days."""
+    r = recent_days(picks, t_now, 1)
+    return {k: r[0][k] for k in ("date", "props", "games")} if r else {"date": "", "props": [0, 0], "games": [0, 0]}
 
 
 def nfl_game_bets(picks, nfl, t_now):
@@ -838,7 +860,7 @@ def run(a):
                                  for k, p in picks.items() if p["sport"] == "nba" and p.get("type") in ("spread", "total")
                                  and (p.get("kickoff") or "") >= iso(t_now - timedelta(hours=30))], key=lambda x: x["kickoff"]),
              # yesterday's tracked picks (Pacific date of kickoff) for the summary card on Today
-             "yday": yday_summary(picks, t_now),
+             "yday": yday_summary(picks, t_now), "days": recent_days(picks, t_now),
              # recent graded picks by key, so bets saved from the Today page grade themselves (result, actual stat, final score)
              "graded": {k: [p["result"], p.get("actual"), p.get("final")] for k, p in picks.items()
                         if p.get("result") and (p.get("kickoff") or "") >= iso(t_now - timedelta(days=6))}}
