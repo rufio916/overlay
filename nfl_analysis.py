@@ -149,7 +149,8 @@ def analyze(g, teams, injuries, absences):
             lg_pl = sum(t.get("plays") or 62 for t in T.values()) / max(1, len(T))
             pace = ((A.get("plays") or lg_pl) + (H.get("playsAllowed") or lg_pl) + (H.get("plays") or lg_pl) + (A.get("playsAllowed") or lg_pl)) / 4
             ppp = lg / (2 * lg_pl)  # league points per play
-            eA = rw(A, "epaPlay") + rw(H, "epaAllowed"); eH = rw(H, "epaPlay") + rw(A, "epaAllowed")
+            lgE = sum(rw(t, "epaPlay") for t in T.values() if t.get("epaPlay") is not None) / max(1, len(T))  # league average isn't exactly 0
+            eA = rw(A, "epaPlay") - lgE + rw(H, "epaAllowed") - lgE; eH = rw(H, "epaPlay") - lgE + rw(A, "epaAllowed") - lgE
             exp_epa = lg + 2 * (pace - lg_pl) * ppp + .8 * pace * (eA + eH)
             exp = .5 * exp_pts + .5 * exp_epa; exp = lg + (exp - lg) * gp / (gp + 6)
             d = exp - tot; tedge += .25 * d
