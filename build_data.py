@@ -39,6 +39,25 @@ DFS_BOOKS = ["prizepicks", "underdog", "pick6"]  # pick'em apps you'd actually p
 SKILL = {"QB", "RB", "WR", "TE"}
 
 
+
+def espn_clinch():
+    """Playoff status from ESPN's standings (free): x/y/z = clinched a spot / division, * = clinched the top seed, e = eliminated."""
+    fix = {"WSH": "WAS", "LAR": "LA"}
+    try:
+        req = urllib.request.Request("https://site.api.espn.com/apis/v2/sports/football/nfl/standings", headers={"User-Agent": "Mozilla/5.0 overlay"})
+        d = json.loads(urllib.request.urlopen(req, timeout=30).read())
+        out = {}
+        def walk(n):
+            for e in (n.get("standings") or {}).get("entries", []):
+                ab = (e.get("team") or {}).get("abbreviation"); st = {x.get("name") or x.get("type"): x for x in e.get("stats", [])}
+                c = (st.get("clincher") or {}).get("displayValue")
+                if ab and c: out[fix.get(ab, ab)] = c.strip().lower()
+            for ch in n.get("children", []): walk(ch)
+        walk(d); print("NFL clinch:", out)
+        return out
+    except Exception as e:
+        print("clinch status skipped:", e, file=sys.stderr); return {}
+
 def load(name, local_dir):
     path = os.path.join(local_dir, os.path.basename(FILES[name])) if local_dir else None
     if path and os.path.exists(path):
@@ -262,6 +281,12 @@ def build(week=None, local_dir=None):
         allowed = ts[["opponent_team", "week", "passing_yards", "rushing_yards", "epa", "plays"]].rename(columns={"opponent_team": "team", "passing_yards": "pa_pass", "rushing_yards": "pa_rush", "epa": "pa_epa", "plays": "pa_plays"})
         ts = ts.merge(allowed, on=["team", "week"], how="left")
         played_g = games[games.result.notna() & (games.week < week) & (games.game_type == "REG")]
+        def qb_starts(t):  # who started at QB in each game so far, oldest first
+            L = []
+            for g in played_g[(played_g.home_team == t) | (played_g.away_team == t)].sort_values("week").itertuples():
+                q = g.home_qb_name if g.home_team == t else g.away_qb_name
+                L.append(q if isinstance(q, str) else "")
+            return L
         for t, x in ts.groupby("team"):
             gl = []
             for g in played_g[(played_g.home_team == t) | (played_g.away_team == t)].sort_values("week").itertuples():
@@ -274,7 +299,12 @@ def build(week=None, local_dir=None):
                 "passAllowed": r1(x.pa_pass.mean()), "rushAllowed": r1(x.pa_rush.mean()),
                 "epaPlay": round(float(x.epa.sum() / max(x.plays.sum(), 1)), 3), "epaAllowed": round(float(x.pa_epa.sum() / max(x.pa_plays.sum(), 1)), 3),
                 "give": int(x.give.sum()), "take": int((x.def_interceptions + x.fumble_recovery_opp).sum()), "sacks": int(x.def_sacks.sum()), "sacked": int(x.sacks_suffered.sum()),
-                "last": gl[-5:]}
+                "last": gl[-5:],
+                # pace and recent form (last 6 games), for the Jan 2 game-model rebuild
+                "plays": r1(x.plays.mean()), "playsAllowed": r1(x.pa_plays.mean()),
+                "epaPlay6": round(float(x.sort_values("week").tail(6).epa.sum() / max(x.sort_values("week").tail(6).plays.sum(), 1)), 3),
+                "epaAllowed6": round(float(x.sort_values("week").tail(6).pa_epa.sum() / max(x.sort_values("week").tail(6).pa_plays.sum(), 1)), 3),
+                "qbStarts": qb_starts(t)}
         for k, hi in [("ppg", True), ("oppg", False), ("epaPlay", True), ("epaAllowed", False), ("passYpg", True), ("rushYpg", True), ("passAllowed", False), ("rushAllowed", False)]:
             order = sorted(nfl_teams, key=lambda t: nfl_teams[t][k] if nfl_teams[t][k] is not None else (-1e9 if hi else 1e9), reverse=hi)
             for i, t in enumerate(order): nfl_teams[t][k + "Rank"] = i + 1
@@ -284,9 +314,12 @@ def build(week=None, local_dir=None):
     # ---- pick'em: this week and next, with moneylines (free, from the nflverse schedule) ----
     pickem = []
     try:  # the first spread we saw for each game, so the page can show how the line has moved this week
-        opened = {x["id"]: x.get("spreadOpen", x.get("spread")) for x in (json.load(open(PREV_PATH)).get("pickem") or [])} if PREV_PATH and os.path.exists(PREV_PATH) else {}
+        prev_pk = (json.load(open(PREV_PATH)).get("pickem") or []) if PREV_PATH and os.path.exists(PREV_PATH) else []
+        opened = {x["id"]: x.get("spreadOpen", x.get("spread")) for x in prev_pk}
+        opened_t = {x["id"]: x.get("totalOpen", x.get("total")) for x in prev_pk}
     except Exception:
-        opened = {}
+        opened, opened_t = {}, {}
+    clinch = espn_clinch()
     wx_of = {e["id"]: e.get("wx") for e in games_out}
     for g in games[games.week.isin([week, week + 1]) & (games.game_type == "REG")].sort_values(["gameday", "gametime"]).itertuples():
         pickem.append({"id": g.game_id, "week": int(g.week), "day": g.gameday, "time": g.gametime, "away": g.away_team, "home": g.home_team,
@@ -298,6 +331,8 @@ def build(week=None, local_dir=None):
                        "div": bool(g.div_game), "restA": None if pd.isna(g.away_rest) else int(g.away_rest), "restH": None if pd.isna(g.home_rest) else int(g.home_rest),
                        "roof": g.roof if isinstance(g.roof, str) else None, "neutral": g.location == "Neutral", "wx": wx_of.get(g.game_id)})
         pk = pickem[-1]; pk["spreadOpen"] = opened.get(g.game_id) if opened.get(g.game_id) is not None else pk["spread"]
+        pk["totalOpen"] = opened_t.get(g.game_id) if opened_t.get(g.game_id) is not None else pk["total"]
+        pk["clinchA"], pk["clinchH"] = clinch.get(g.away_team), clinch.get(g.home_team)
 
     return {
         "nflTeams": nfl_teams,

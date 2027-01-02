@@ -56,6 +56,39 @@ def conf_of(c):
     return "Strong" if d >= STRONG else "Lean" if d >= LEAN else "Toss-up"
 
 
+# NFL final margins pile up on key numbers: about 15% of games end by exactly 3 and 9% by 7 (vs ~5% and ~6% a smooth curve gives)
+KEY = {0: .25, 1: .85, 2: .9, 3: 2.6, 4: 1.15, 5: .85, 6: 1.25, 7: 1.75, 8: .95, 10: 1.35, 11: .9, 13: .9, 14: 1.3, 17: 1.15, 21: 1.1}
+
+
+def cover_prob(mu, line):
+    """Chance a team covers `line` (e.g. +3.5) when we expect it to win by `mu`, using a margin distribution with key-number spikes.
+    Pushes (landing exactly on a whole-number line) are left out of both sides."""
+    ws = {m: math.exp(-.5 * ((m - mu) / SD_MARGIN) ** 2) * KEY.get(abs(m), 1.0) for m in range(-60, 61)}
+    tot = sum(ws.values()); win = sum(w for m, w in ws.items() if m + line > 0); push = sum(w for m, w in ws.items() if m + line == 0)
+    return (win / tot) / max(1e-9, 1 - push / tot)
+
+
+def fair_mu(sp):
+    """The expected home margin the market means by a spread: where the home side covers exactly half the time."""
+    lo, hi = sp - 4, sp + 4
+    for _ in range(40):
+        m = (lo + hi) / 2
+        if cover_prob(m, -sp) < .5: lo = m
+        else: hi = m
+    return (lo + hi) / 2
+
+
+def qb_penalty(team_stats, qb_now):
+    """Points to take off a team whose expected starter isn't the QB its season numbers were built with
+    (the market prices the change; our season ratings don't, so without this we'd lean toward the weakened team)."""
+    L = [q for q in (team_stats or {}).get("qbStarts") or [] if q]
+    if not L or not qb_now: return 0.0, 0.0
+    share_season = sum(norm(q) == norm(qb_now) for q in L) / len(L); last6 = L[-6:]
+    share6 = sum(norm(q) == norm(qb_now) for q in last6) / len(last6)
+    if share_season >= .6: return 0.0, share_season
+    return round(3.0 * (1 - share6) + 1.0 * (1 - share_season), 1), share_season
+
+
 def analyze(g, teams, injuries, absences):
     T = teams or {}; A, H = T.get(g["away"]), T.get(g["home"])
     R = {k: [] for k in ("Market", "Strength", "Matchups", "QB & injuries", "Situation", "Weather")}
@@ -79,9 +112,13 @@ def analyze(g, teams, injuries, absences):
     gp = 0
     if A and H:
         hfa = 0 if g.get("neutral") else 1.5
-        netA, netH = A["epaPlay"] - A["epaAllowed"], H["epaPlay"] - H["epaAllowed"]
+        rw = lambda t, k: .6 * t[k] + .4 * t.get(k + "6", t[k])  # weight the last 6 games more (season 60%, last 6 40%)
+        netA, netH = rw(A, "epaPlay") - rw(A, "epaAllowed"), rw(H, "epaPlay") - rw(H, "epaAllowed")
         epaM = 62 * (netH - netA); pdM = (H["ppg"] - H["oppg"]) - (A["ppg"] - A["oppg"]); gp = min(A["games"], H["games"])
         raw = (.5 * epaM + .5 * pdM) * gp / (gp + 6) + hfa
+        qpA, shA = qb_penalty(A, g.get("qbA")); qpH, shH = qb_penalty(H, g.get("qbH")); raw += qpA - qpH
+        for t_, q_, qp_, sh_ in ((g["away"], g.get("qbA"), qpA, shA), (g["home"], g.get("qbH"), qpH, shH)):
+            if qp_: add("QB & injuries", f"{t_}: {q_} has started {round(sh_ * 100)}% of their games, so their season numbers overrate them; Overlay takes {qp_:g} points off.", "H" if t_ == g["away"] else "A", 0)
         add("Strength", f"EPA per play: {g['away']} offense {ordn(A['epaPlayRank'])}, defense {ordn(A['epaAllowedRank'])} · {g['home']} offense {ordn(H['epaPlayRank'])}, defense {ordn(H['epaAllowedRank'])}.", "H" if netH > netA else "A")
         add("Strength", f"Points per game: {g['away']} {A['ppg']} for, {A['oppg']} against ({A['record']}) · {g['home']} {H['ppg']} for, {H['oppg']} against ({H['record']}).",
             "H" if (H["ppg"] - H["oppg"]) > (A["ppg"] - A["oppg"]) else "A")
@@ -107,8 +144,21 @@ def analyze(g, teams, injuries, absences):
         # total: each offense against the other defense, pulled toward the league average early in the season
         if tot is not None:
             lg = sum(t["ppg"] for t in T.values()) / max(1, len(T)) * 2
-            exp = (H["ppg"] + A["oppg"]) / 2 + (A["ppg"] + H["oppg"]) / 2; exp = lg + (exp - lg) * gp / (gp + 6)
+            exp_pts = (H["ppg"] + A["oppg"]) / 2 + (A["ppg"] + H["oppg"]) / 2
+            # pace and efficiency: expected plays in this game, and each offense's EPA per play against the other defense
+            lg_pl = sum(t.get("plays") or 62 for t in T.values()) / max(1, len(T))
+            pace = ((A.get("plays") or lg_pl) + (H.get("playsAllowed") or lg_pl) + (H.get("plays") or lg_pl) + (A.get("playsAllowed") or lg_pl)) / 4
+            ppp = lg / (2 * lg_pl)  # league points per play
+            eA = rw(A, "epaPlay") + rw(H, "epaAllowed"); eH = rw(H, "epaPlay") + rw(A, "epaAllowed")
+            exp_epa = lg + 2 * (pace - lg_pl) * ppp + .8 * pace * (eA + eH)
+            exp = .5 * exp_pts + .5 * exp_epa; exp = lg + (exp - lg) * gp / (gp + 6)
             d = exp - tot; tedge += .25 * d
+            to = g.get("totalOpen")
+            if to is not None and abs(tot - to) >= 1:
+                m = tot - to; w = max(-1, min(1, .3 * m)); tedge += w
+                add("Market", f"Total moved {abs(m):g} points {'up' if m > 0 else 'down'} this week (opened {to:g}). Moves usually follow sharp money.", None, w)
+            if pace >= lg_pl + 3 or pace <= lg_pl - 3:
+                add("Matchups", f"Pace: about {pace:.0f} plays a game between these teams (league {lg_pl:.0f}), {'more' if pace > lg_pl else 'fewer'} chances to score.", None)
             add("Market", f"Scoring: these offenses and defenses point to about {exp:.0f} points, vs a total of {tot:g}." + ("" if abs(d) < 2 else f" Leans {'over' if d > 0 else 'under'}."), None)
     else:
         add("Strength", "Not enough team stats yet.")
@@ -132,14 +182,24 @@ def analyze(g, teams, injuries, absences):
             add("Situation", f"Rest: {g['away']} {rA} days, {g['home']} {rH} days{' (off a bye)' if max(rA, rH) >= 12 else ''}. Edge {tm(s)}.", s, w)
         elif min(rA, rH) <= 4: add("Situation", "Short week for both teams.")
     if g.get("div") and dog:
-        edge += sgn(dog) * .4; add("Situation", f"Division game. Teams know each other, and division underdogs cover a bit more often. Edge {tm(dog)}.", dog, .4)
+        edge += sgn(dog) * .15; add("Situation", f"Division game: division underdogs have covered a bit more often, though the market has mostly caught up. Slight edge {tm(dog)}.", dog, .15)
     if not g.get("neutral") and g.get("time") and int(g["time"].split(":")[0]) < 14 and g["away"] in WEST and g["home"] in EAST:
-        edge += .6; add("Situation", f"{g['away']} travel east for a 1pm ET kickoff (10am body clock). Edge {g['home']}.", "H", .6)
+        edge += .3; add("Situation", f"{g['away']} travel east for a 1pm ET kickoff (10am body clock). Slight edge {g['home']}.", "H", .3)
     if not g.get("neutral"):
         add("Situation", f"{g['home']} at home{' indoors' if g.get('roof') in ('dome', 'closed') else ''}. Home field is worth about 1.5 points now.", "H")
     else: add("Situation", "Neutral site: no home field.")
     if dog and abs(sp) >= 10:
-        edge += sgn(dog) * .3; add("Situation", f"Big spread. Double-digit underdogs cover slightly more often than not. Edge {tm(dog)}.", dog, .3)
+        edge += sgn(dog) * .1; add("Situation", f"Big spread: double-digit underdogs have covered slightly more often. Tiny edge {tm(dog)}.", dog, .1)
+    # ---- end of season: teams with nothing to play for may rest starters, which no model can see coming
+    mot = None
+    if (g.get("week") or 0) >= 17:
+        cA, cH = g.get("clinchA"), g.get("clinchH")
+        locked = [tm(s) for s, c in (("A", cA), ("H", cH)) if c == "*" or (g.get("week", 0) >= 18 and c in ("x", "y", "z"))]
+        out_ = [tm(s) for s, c in (("A", cA), ("H", cH)) if c == "e"]
+        if locked:
+            mot = "skip"; add("Situation", f"{' and '.join(locked)} {'has' if len(locked) == 1 else 'have'} already clinched and may rest starters. Overlay skips bets on this game.", None)
+        elif out_:
+            add("Situation", f"{' and '.join(out_)} {'is' if len(out_) == 1 else 'are'} eliminated: watch for stars sitting out.", None)
     # ---- weather
     wx, sev = g.get("wx"), wx_severity(g)
     if g.get("roof") in ("dome", "closed"): add("Weather", "Indoors: no weather.")
@@ -154,7 +214,8 @@ def analyze(g, teams, injuries, absences):
             if dog: edge += sgn(dog) * .4 * sev
             tedge -= 3.0 * sev
     else: add("Weather", "No forecast yet (it arrives a few days before kickoff).")
-    cover = .5 if sp is None else max(.4, min(.6, cdf(edge / SD_MARGIN)))
+    # home team's expected margin = the line's, plus our edge; chance from the key-number margin distribution
+    cover = .5 if sp is None else max(.4, min(.6, cover_prob(fair_mu(sp) + edge, -sp)))
     over = .5 if tot is None else max(.4, min(.6, cdf(tedge / SD_TOTAL)))
     return {"R": R, "edge": round(edge, 2), "cover": round(cover, 4), "pickATS": "H" if edge >= 0 else "A", "conf": conf_of(cover),
-            "tedge": round(tedge, 2), "over": round(over, 4), "pickTot": "Over" if tedge >= 0 else "Under", "tconf": conf_of(over), "pm": round(pm, 4)}
+            "tedge": round(tedge, 2), "over": round(over, 4), "pickTot": "Over" if tedge >= 0 else "Under", "tconf": conf_of(over), "pm": round(pm, 4), "skip": mot == "skip"}

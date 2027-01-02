@@ -584,6 +584,9 @@ def run(a):
         if ko <= t_now: continue
         for typ in ("spread", "total"):
             k = f"nflgame|{g['id']}|{typ}"
+            if an.get("skip"):  # late season: a team has clinched and may rest starters
+                if k in picks and picks[k].get("result") is None: del picks[k]
+                continue
             if typ == "spread" and g.get("spread") is not None and an["conf"] != "Toss-up":
                 s = an["pickATS"]; line = -g["spread"] if s == "H" else g["spread"]
                 bet = {"type": "spread", "side": s, "team": g["home"] if s == "H" else g["away"], "line": line, "chance": an["cover"] if s == "H" else round(1 - an["cover"], 4), "conf": an["conf"]}
