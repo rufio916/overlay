@@ -113,6 +113,20 @@ CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba"
 SEEN_TYPES = set()  # prop markets ESPN lists that we don't use yet (printed in the run log)
 
 
+def probe_books(gid, espn_dir):
+    """Test (Jan 2): which sportsbooks ESPN lists for a game, and whether each has player props. Only prints to the run log."""
+    if espn_dir: return
+    try:
+        od = get_json(f"{CORE}/events/{gid}/competitions/{gid}/odds?lang=en&region=us", None, "")
+        for it in od.get("items", []):
+            pv = it.get("provider") or {}; pid = pv.get("id"); n = 0
+            try: n = get_json(f"{CORE}/events/{gid}/competitions/{gid}/odds/{pid}/propBets?lang=en&region=us&limit=5", None, "").get("count", 0)
+            except Exception as e: n = f"err {e}"
+            print(f"BOOK PROBE game {gid}: provider {pid} {pv.get('name')} props={n}")
+    except Exception as e:
+        print("BOOK PROBE failed:", e)
+
+
 def fetch_props(gid, espn_dir):
     """DraftKings player prop lines for one game, free through ESPN. Returns {espn_athlete_id: {stat: {...}}}.
     ESPN lists each line as two entries, over first then under."""
@@ -235,6 +249,8 @@ def build(local=None, espn_dir=None):
     slate.sort(key=lambda g: g["start"])
     book_props, props_at = {}, None
     if not local or espn_dir:
+        pre = [g for g in slate if g["state"] == "pre"]
+        if pre: probe_books(pre[0]["id"], espn_dir)
         for g in slate:
             if g["state"] != "pre": continue
             try: book_props[str(g["id"])] = fetch_props(g["id"], espn_dir); props_at = datetime.now(timezone.utc).isoformat(timespec="minutes")

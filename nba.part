@@ -127,7 +127,7 @@ function modelOver(pr,line){return nbOver(pr.proj,ratioOf(pr),line);}
 // books' chance at any line: take DraftKings' line and no-vig chance, find the average that implies, then read off the new line
 function mktOver(pr,line){if(pr.line==null||pr.pOver==null)return null;const r=ratioOf(pr);let lo=.01,hi=200;for(let i=0;i<60;i++){const m=(lo+hi)/2;(nbOver(m,r,pr.line)>pr.pOver)?hi=m:lo=m;}return nbOver((lo+hi)/2,r,line);}
 // Overlay's chance = 35% our model, 65% the books (the model alone ran overconfident), then calibrated on our record
-function chance(pr,line,side){const mo=modelOver(pr,line),mk=mktOver(pr,line);const over=mk==null?mo:.35*mo+.65*mk;return calib("nba",side==="More"?over:1-over,side);}
+function chance(pr,line,side){const mo=modelOver(pr,line),mk=mktOver(pr,line);const over=mk==null?mo:blendO(mo,mk);return calib("nba",side==="More"?over:1-over,side);}
 function minTrend(p){const u=p.usage.map(x=>x.min);if(u.length<4)return{cls:"flat",txt:u.length?`${(u.reduce((a,b)=>a+b,0)/u.length).toFixed(0)} min`:"–"};
   const a=u.slice(-3).reduce((x,y)=>x+y,0)/3,b=u.slice(0,-3).reduce((x,y)=>x+y,0)/(u.length-3);const d=a-b;
   return{cls:d>=3?"up":d<=-3?"dn":"flat",txt:`${d>=3?"▲ ":d<=-3?"▼ ":""}${a.toFixed(0)} min`};}

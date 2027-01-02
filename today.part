@@ -263,12 +263,14 @@ function pickRow(x,href,meta,second){const done=x.result&&x.result!=="void";
 // ---------- Today's best bets: every tracked pick across sports in one list, one row style ----------
 const BOOKN={fanduel:"FanDuel",draftkings:"DraftKings",betmgm:"BetMGM",espnbet:"ESPN BET",betrivers:"BetRivers",bovada:"Bovada",pinnacle:"Pinnacle"};
 const BE={prop:.542,game:.524};  // break-even: PrizePicks 6-pick Flex per leg, and -110 at a sportsbook
+const NFL_PROPS_ON=false;
 const tierOf=(ch,be)=>ch-be>=.035?"Strong":ch-be>=.015?"Good":"Lean";
 const sgnL=l=>l===0?"PK":(l>0?"+":"")+l;
 const vsTxt=(x,home)=>`${x.team} ${x.team===home?"vs":"@"} ${x.opp}`;
 function bestItems(){const now=Date.now(),soon=now+36*3600e3,T=D.track||{},out=[];
   const keep=iso=>{const t=new Date(iso).getTime();return dayPT(iso)===todayPT||(t>now&&t<soon);};
-  for(const g of D.nflPicks||[])for(const x of g.picks||[]){if(!keep(x.kickoff||g.kickoff))continue;
+  // NFL props left this list on Jan 2 (19-21 while claiming 58%); they're still on the NFL tab and still tracked
+  if(NFL_PROPS_ON)for(const g of D.nflPicks||[])for(const x of g.picks||[]){if(!keep(x.kickoff||g.kickoff))continue;
     out.push({sp:"NFL",img:x.img,title:x.name,sub:`${x.pos?x.pos+" · ":""}${vsTxt(x,g.home)} · ${when(g.kickoff)}`,prop:x,chance:x.chance,be:BE.prop,ko:g.kickoff,result:x.result,actual:x.actual,
       href:`nfl.html?open=${encodeURIComponent(norm(x.name)+"|"+x.stat)}`,k:`nfl|${D.nflWeek}|${norm(x.name)}|${x.stat}`,
       why:[`Sportsbooks' consensus chance at PrizePicks' line (fee removed): <b>${pct(x.raw)}</b>`,`Adjusted by Overlay's own track record: <b>${pct(x.chance)}</b>`,g.wx?`☂ Weather: ${esc(g.wx)}`:""]});}
@@ -507,7 +509,8 @@ function renderBest(){const all=bestItems();const live=all.filter(x=>!x.result),
   const wx=(D.nflPicks||[]).filter(g=>g.wx&&new Date(g.kickoff)>Date.now()&&new Date(g.kickoff)<Date.now()+36*3600e3);
   let h=`<div class="bbhead"><h3>Today's best bets</h3>${live.some(x=>x.prop)?`<button class="linkb acc" data-build>${DRAFT.length?"Open my slip ›":"Build my slip ›"}</button>`:""}<button class="info" data-info="bbinfo" aria-label="How these are picked">i</button></div>
     <div class="infobox" id="bbinfo" hidden><p><b>Player props</b> are PrizePicks More/Less picks; they need about 54% to beat a 6-pick Flex. <b>Game bets</b> (spreads and totals) are at a sportsbook at -110 and need 52.4%. <b>Price edges</b> are sportsbook prices better than the fair price; they're usually long shots.</p>
-      <p><b>Team picks on PrizePicks</b> pay whatever the crowd sets, so each one shows the lowest payout that's still worth taking (our chance × payout above 1). If PrizePicks shows that multiplier or higher, it's a good price; lower, skip it. NBA game leans show their past hit rate, since the model doesn't give each game its own chance.</p>
+      <p><b>Team picks on PrizePicks</b> pay whatever the crowd sets, so each one shows the lowest payout that's still worth taking (our chance × payout above 1). If PrizePicks shows that multiplier or higher, it's a good price; lower, skip it. </p>
+      <p><b>How props are picked:</b> DraftKings' odds (fee removed) lead, and DraftKings must favor our side at least 53%. Overlay's model can nudge the chance by a few points at most. No new props are added in the last 3 hours before a game, since late picks lost. NFL props aren't listed right now while they're reworked; they're still on the NFL tab.</p>
       <p>Each % is Overlay's chance after adjusting for its own track record, so it's meant to be honest, not hopeful. Strong = well above break-even, Good = above, Lean = just above. Tap any pick for the reasons.</p></div>
     <div class="gtabs bbf">${sports.map(s=>`<button data-bbf="${s}" aria-selected="${s===BBF}">${s}${s!=="All"?`<span class="n">${fb(live,s).length}</span>`:""}</button>`).join("")}</div>`;
   if(wx.length&&(BBF==="All"||BBF==="NFL"))h+=`<details class="wxline"><summary>☂ Weather in ${wx.length} NFL game${wx.length>1?"s":""}</summary>${wx.map(g=>`<div>${g.away} @ ${g.home}: ${esc(g.wx)}</div>`).join("")}<div class="sub">Passing and receiving overs in these games are marked down.</div></details>`;

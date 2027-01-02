@@ -21,7 +21,10 @@ SHARP = ["pinnacle", "fanduel", "draftkings", "betmgm", "espnbet", "betrivers", 
 BOOKW = {"pinnacle": 3, "fanduel": 1.5, "draftkings": 1.5, "betmgm": 1, "espnbet": 1, "betrivers": 1, "bovada": .5}
 NFL_COL = {"Pass Yds": "passing_yards", "Rush Yds": "rushing_yards", "Rec Yds": "receiving_yards", "Receptions": "receptions", "Pass Att": "attempts", "Rush Att": "carries"}
 NFL_PICKS_PER_GAME = 3     # Overlay's NFL picks: best 3 props (54%+) in each game
-BLEND = 0.35               # Overlay's model share of the chance; the rest is DraftKings (the model alone ran overconfident, and lost when DK disagreed)
+BLEND = 0.20               # Overlay's model share of the chance; the rest is DraftKings. Cut from .35 on Jan 2: DraftKings alone predicted results better
+MODEL_CAP = .08            # ...and the model can add at most 8 points over DraftKings before blending (it ran ~14 points too confident)
+PROP_MIN_MKT = .53         # DraftKings itself must give our side at least 53% (hit rate tracked DraftKings' number, not the model's)
+LATE_HOURS = 3             # no NEW prop picks within 3 hours of the start: those went 79-90, vs 212-166 for earlier picks (late line moves we hadn't caught)
 PICK_MIN = .53             # a pick must still show at least 53% after calibration
 MODEL_V = 2                # v2 (Nov 27): skewed count distributions, DraftKings must agree, chances calibrated on our own results
 CAL = {}                   # per-sport calibration fitted from graded picks (see fit_calib)
@@ -103,7 +106,8 @@ def fit_calib(picks):
         rows = []
         for p in picks.values():
             if p["sport"] != sp or "stat" not in p or p.get("trial") or p.get("result") not in ("win", "loss"): continue
-            c = min(max(p.get("raw", p["chance"]), .01), .99)
+            c = blend(p["model"], p["mkt"]) if p.get("model") is not None and p.get("mkt") is not None and sp != "nfl" else p.get("raw", p["chance"])
+            c = min(max(c, .01), .99)
             rows.append(([1.0, math.log(c / (1 - c)), 1.0 if p["side"] == "More" else 0.0], 1.0 if p["result"] == "win" else 0.0, 1.0 if p.get("v") == MODEL_V else .5))
         th, P, lam = [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], [20.0, 60.0, 20.0]
         for _ in range(25):
@@ -148,6 +152,11 @@ def lean_chance(typ, by):
     k = (CAL.get("nbaLean") or {}).get(typ)
     if not k: return None
     return 1 / (1 + math.exp(-(k["a"] + k["b"] * min(by, 10.0))))
+
+
+def blend(model, mkt):
+    """The chance before calibration: mostly DraftKings, with Overlay's model as a capped nudge."""
+    return BLEND * min(model, mkt + MODEL_CAP) + (1 - BLEND) * mkt
 
 
 def cal(sport, chance, side):
@@ -279,6 +288,7 @@ def recent_days(picks, t_now, n=3):
     for k, p in picks.items():
         d = day(p)
         if not d or d >= today or p["sport"] in ("cfb", "cbb", "nflev") or p.get("trial") or p.get("pass") or p.get("result") == "void": continue
+        if p["sport"] == "nfl" and d >= "2027-01-02": continue  # NFL props left Today's list on Jan 2
         days.setdefault(d, []).append((k, p))
     out = []
     for d in sorted(days, reverse=True)[:n]:
@@ -336,19 +346,13 @@ def nba_model(g, nba):
 
 
 def injury_hit(team, nba):
-    """Points a team loses to players who won't play. A player's value is his box-score production (points, rebounds, assists,
-    steals, blocks, turnovers) beyond what a bench replacement gives in the same minutes. Players already missing most of the
-    season count less, since the team's ratings already reflect playing without them. Doubtful counts 3/4; Questionable not at all."""
-    tg = max(1, (nba["teams"].get(team) or {}).get("games") or 1); hit = 0.0
+    """Points a team loses to players ruled Out who play 24+ minutes: 12% of their scoring, at most 3 each.
+    (Rolled back Jan 2 from the fuller Dec 18 version: spread leans went 47-28 before it and 21-27 after, since
+    the lines already move for injuries and a bigger penalty mostly made fake gaps.)"""
+    hit = 0.0
     for x in nba["injuries"].get(team, []):
-        w = {"Out": 1.0, "Doubtful": .75}.get(x.get("status"), 0)
-        mn = x.get("min") or 0
-        if not w or mn < 12: continue
-        v = x.get("val") if x.get("val") is not None else (x.get("pts") or 0) * 1.35
-        above = max(0.0, v - .5 * mn)  # bench players produce about 0.5 per minute
-        played = min(1.0, (x.get("gp") or 0) / tg) if x.get("gp") is not None else 1.0
-        hit += w * min(5.0, .3 * above) * (.35 + .65 * played)
-    return min(hit, 9.0)
+        if x.get("status") == "Out" and (x.get("min") or 0) >= 24: hit += min(3, (x.get("pts") or 0) * .12)
+    return hit
 
 
 def nba_win(g):
@@ -482,10 +486,10 @@ def nba_picks(nba):
             ch, mk = (ours, pr["pOver"]) if side == "More" else (1 - ours, 1 - pr["pOver"])
             odds = pr["overOdds"] if side == "More" else pr["underOdds"]
             if ch < NBA_PROP_MIN_CHANCE or not NBA_PROP_MIN_EDGE <= ch - mk <= NBA_PROP_MAX_EDGE or odds < -160 or mk < .5: continue  # DraftKings must lean our way too
-            if cal("nba", BLEND * ch + (1 - BLEND) * mk, side) < PICK_MIN: continue
+            if mk < PROP_MIN_MKT or cal("nba", blend(ch, mk), side) < PICK_MIN: continue
             out.append({"name": p["name"], "id": p["id"], "team": p["team"], "opp": p["opp"], "game": p["game"], "stat": pr["stat"], "line": pr["line"],
-                        "side": side, "odds": odds, "proj": pr["proj"], "raw": round(BLEND * ch + (1 - BLEND) * mk, 4), "chance": cal("nba", BLEND * ch + (1 - BLEND) * mk, side), "model": round(ch, 4), "mkt": round(mk, 4), "edge": round(ch - mk, 4), "img": p.get("img", "")})
-    return sorted(out, key=lambda x: -x["edge"])
+                        "side": side, "odds": odds, "proj": pr["proj"], "raw": round(blend(ch, mk), 4), "chance": cal("nba", blend(ch, mk), side), "model": round(ch, 4), "mkt": round(mk, 4), "edge": round(ch - mk, 4), "img": p.get("img", "")})
+    return sorted(out, key=lambda x: -x["mkt"])  # strongest DraftKings lean first (bigger model gaps didn't win more)
 
 
 def nhl_picks(nhl):
@@ -498,10 +502,10 @@ def nhl_picks(nhl):
             ch, mk = (pr["ours"], pr["pOver"]) if side == "More" else (1 - pr["ours"], 1 - pr["pOver"])
             odds = pr["overOdds"] if side == "More" else pr["underOdds"]
             if ch < NBA_PROP_MIN_CHANCE or not NBA_PROP_MIN_EDGE <= ch - mk <= NBA_PROP_MAX_EDGE or odds < -160 or mk < .5: continue  # DraftKings must lean our way too
-            if cal("nhl", BLEND * ch + (1 - BLEND) * mk, side) < PICK_MIN: continue
+            if mk < PROP_MIN_MKT or cal("nhl", blend(ch, mk), side) < PICK_MIN: continue
             out.append({"name": p["name"], "id": p["id"], "team": p["team"], "opp": p["opp"], "game": p["game"], "stat": pr["stat"], "line": pr["line"],
-                        "side": side, "odds": odds, "proj": pr["proj"], "raw": round(BLEND * ch + (1 - BLEND) * mk, 4), "chance": cal("nhl", BLEND * ch + (1 - BLEND) * mk, side), "model": round(ch, 4), "mkt": round(mk, 4), "edge": round(ch - mk, 4)})
-    return sorted(out, key=lambda x: -x["edge"])
+                        "side": side, "odds": odds, "proj": pr["proj"], "raw": round(blend(ch, mk), 4), "chance": cal("nhl", blend(ch, mk), side), "model": round(ch, 4), "mkt": round(mk, 4), "edge": round(ch - mk, 4)})
+    return sorted(out, key=lambda x: -x["mkt"])  # strongest DraftKings lean first (bigger model gaps didn't win more)
 
 
 def run(a):
@@ -540,7 +544,8 @@ def run(a):
                 row.update({"line": pc["line"], "side": side, "raw": round(ch, 4), "chance": cal("nfl", ch, side), "books": pc["n"]})
                 if row["chance"] >= PICK_MIN and ko > t_now and fetched and p.get("status") not in ("Out", "Doubtful"):
                     k = f"nfl|{nfl['week']}|{norm(p['name'])}|{pr['stat']}"
-                    if k not in picks or picks[k].get("result") is None and datetime.fromisoformat(picks[k]["kickoff"]) > t_now:
+                    late = ko - t_now < timedelta(hours=LATE_HOURS)
+                    if (k not in picks and not late) or k in picks and picks[k].get("result") is None and datetime.fromisoformat(picks[k]["kickoff"]) > t_now:
                         picks[k] = {**{x: row[x] for x in ("sport", "name", "team", "opp", "stat", "line", "side", "raw", "chance", "game", "week", "kickoff")}, "v": MODEL_V, "logged": iso(t_now), "result": None}
             nfl_rows.append(row)
     for g in nfl.get("games", []):
@@ -624,6 +629,7 @@ def run(a):
         day = g["day"]; k = f"nhl|prop|{g['id']}|{r['id']}|{r['stat']}"
         if k in picks and picks[k].get("result") is not None: continue
         if k not in picks:
+            if datetime.fromisoformat(g["start"].replace("Z", "+00:00")) - t_now < timedelta(hours=LATE_HOURS): continue  # no new late picks
             if sum(p["sport"] == "nhl" and p.get("day") == day for p in picks.values()) >= NHL_PROPS_PER_DAY: continue
             if any(p["sport"] == "nhl" and p.get("id") == r["id"] and str(p["game"]) == str(g["id"]) for p in picks.values()): continue
         op = (picks.get(k) or {}).get("open") or open_of(picks.get(k)) or {"line": r["line"], "odds": r["odds"], "mkt": r["mkt"], "at": iso(t_now)}
@@ -638,6 +644,7 @@ def run(a):
         if k in picks and picks[k].get("result") is not None: continue
         trial = r["stat"] in NBA_TRIAL
         if k not in picks:
+            if datetime.fromisoformat(g["start"].replace("Z", "+00:00")) - t_now < timedelta(hours=LATE_HOURS): continue  # no new late picks
             same = lambda p: p["sport"] == "nba" and p.get("type") == "prop" and bool(p.get("trial")) == trial
             if sum(same(p) and p.get("day") == day for p in picks.values()) >= (NBA_TRIAL_PER_DAY if trial else NBA_PROPS_PER_DAY): continue
             if any(same(p) and p.get("id") == r["id"] and str(p["game"]) == str(g["id"]) for p in picks.values()): continue  # one stat per player
@@ -646,6 +653,10 @@ def run(a):
                     "team": r["team"], "opp": r["opp"], "stat": r["stat"], "line": r["line"], "side": r["side"], "odds": r["odds"], "proj": r["proj"],
                     "raw": r["raw"], "chance": r["chance"], "v": MODEL_V, "model": r["model"], "mkt": r["mkt"], "kickoff": g["start"], "logged": iso(t_now), "result": None, **({"trial": True} if trial else {})}
 
+    # pending props logged under the older rules that DraftKings doesn't back by 53%+ are dropped before they start
+    for k in [k for k, p in picks.items() if p["sport"] in ("nba", "nhl") and p.get("type") == "prop" and p.get("result") is None and not p.get("trial")
+              and (p.get("mkt") or 0) < PROP_MIN_MKT and datetime.fromisoformat(p["kickoff"].replace("Z", "+00:00")) > t_now]:
+        del picks[k]
     update_closing(picks, nba, nhl, nba_games, t_now)
 
     for k, p in picks.items():

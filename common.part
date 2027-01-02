@@ -1,4 +1,6 @@
 <script>
+// props chance: mostly DraftKings (fee removed); Overlay's model is a nudge of at most 8 points (same as tracker.py)
+const blendO=(mo,mk)=>.2*Math.min(Math.max(mo,mk-.08),mk+.08)+.8*mk;
 // shared scoreboard-style game card used on every sport page
 const sbSgn=v=>v==null?"":v===0?"PK":v>0?"+"+v:""+v;
 const sbML=(a,b)=>{if(a==null||b==null)return null;const p=x=>x<0?-x/(-x+100):100/(x+100);const A=p(a),B=p(b);return B/(A+B);};  // chance the 2nd side (home) wins, fee removed
